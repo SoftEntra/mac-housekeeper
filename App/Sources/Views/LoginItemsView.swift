@@ -45,15 +45,15 @@ struct LoginItemsView: View {
                     TableColumn("Kind") { Text($0.kind.rawValue).foregroundStyle(.secondary) }.width(150)
                     TableColumn("Signed") { item in
                         Text(item.signature?.rawValue ?? "—")
-                            .foregroundStyle(item.signature?.isTrusted == false ? .orange : .secondary)
+                            .foregroundStyle(item.signature?.isTrusted == false ? Color.warning : .secondary)
                     }.width(100)
                     TableColumn("Status") { item in
                         if item.isOrphan {
-                            Text("Broken").foregroundStyle(.red)
+                            Text("Broken").foregroundStyle(Color.danger)
                         } else if item.isDisabled {
                             Text("Disabled").foregroundStyle(.secondary)
                         } else if item.isLoaded {
-                            Text("Running").foregroundStyle(.green)
+                            Text("Running").foregroundStyle(Color.success)
                         } else {
                             Text("Enabled")
                         }

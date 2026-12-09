@@ -170,7 +170,7 @@ struct JunkView: View {
                         if result.rule.requiresRoot { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary).help("Needs the admin helper") }
                     }
                     Text(result.blockedReason ?? result.rule.description)
-                        .font(.caption).foregroundStyle(result.blockedReason == nil ? Color.secondary : Color.orange).lineLimit(2)
+                        .font(.caption).foregroundStyle(result.blockedReason == nil ? Color.secondary : Color.warning).lineLimit(2)
                 }
                 Spacer()
                 if result.blockedReason != nil, let bundle = result.rule.requiresAppClosed.first {

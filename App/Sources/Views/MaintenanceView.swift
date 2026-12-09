@@ -26,14 +26,14 @@ struct MaintenanceView: View {
                         HStack {
                             Text(task.name).font(.headline)
                             if task.requiresHelper { Text("Admin").font(.caption2).padding(.horizontal, 5).background(.quaternary, in: Capsule()) }
-                            if task.isDue { Text("Recommended").font(.caption2).foregroundStyle(.green) }
-                            if task.isRarelyNeeded { Text("Rarely needed").font(.caption2).foregroundStyle(.orange) }
+                            if task.isDue { Text("Recommended").font(.caption2).foregroundStyle(Color.success) }
+                            if task.isRarelyNeeded { Text("Rarely needed").font(.caption2).foregroundStyle(Color.warning) }
                         }
                         Text(task.detail).foregroundStyle(.secondary)
                         Text(task.lastRun.map { "Last run \($0.relative)" } ?? "Never run").font(.caption).foregroundStyle(.secondary)
                         if let output = outputs[task.id] {
                             Text(output.succeeded ? "✓ Done" : "✗ Failed (\(output.status))")
-                                .foregroundStyle(output.succeeded ? .green : .red)
+                                .foregroundStyle(output.succeeded ? Color.success : Color.danger)
                             if !output.combined.isEmpty {
                                 Text(output.combined.suffix(600)).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                             }

@@ -121,6 +121,6 @@ struct SecurityView: View {
     }
 
     private func color(_ s: SecurityFinding.Severity) -> Color {
-        switch s { case .info: .green; case .notice: .blue; case .warning: .orange; case .threat: .red }
+        switch s { case .info: Color.success; case .notice: .blue; case .warning: Color.warning; case .threat: Color.danger }
     }
 }

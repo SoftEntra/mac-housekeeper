@@ -23,7 +23,7 @@ struct MenuBarView: View {
                 GridRow {
                     Label("Memory", systemImage: "memorychip")
                     Text("\(ByteFormat.string(Int64(model.snapshot.memoryUsed))) · \(model.snapshot.memoryPressure.rawValue)")
-                        .foregroundStyle(model.snapshot.memoryPressure == .normal ? Color.primary : Color.orange)
+                        .foregroundStyle(model.snapshot.memoryPressure == .normal ? Color.primary : Color.warning)
                 }
                 GridRow {
                     Label("Disk", systemImage: "internaldrive")

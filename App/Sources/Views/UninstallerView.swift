@@ -276,7 +276,7 @@ struct UninstallerView: View {
                                     }
                                     FileRow(url: file.item.url, size: file.item.size)
                                     if file.confidence == .weak {
-                                        Text("Name match").font(.caption2).foregroundStyle(.orange).help("Matched by name only. Check before removing.")
+                                        Text("Name match").font(.caption2).foregroundStyle(Color.warning).help("Matched by name only. Check before removing.")
                                     }
                                     if file.requiresRoot { Image(systemName: "lock.fill").foregroundStyle(.secondary).font(.caption) }
                                 }
@@ -309,7 +309,7 @@ struct UninstallerView: View {
                 HStack {
                     TriStateToggle(state: model.fileSelection.contains(file.id)) { toggle(file.id) }
                     FileRow(url: file.item.url, size: file.item.size, subtitle: "\(file.kind.rawValue) · \(file.item.url.deletingLastPathComponent().path)")
-                    if file.confidence == .weak { Text("Unsure").font(.caption2).foregroundStyle(.orange) }
+                    if file.confidence == .weak { Text("Unsure").font(.caption2).foregroundStyle(Color.warning) }
                 }
             }
             .listStyle(.inset)

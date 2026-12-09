@@ -174,6 +174,12 @@ struct SpaceLensView: View {
                     Image(systemName: "list.bullet").tag(true).accessibilityLabel("List")
                 }
                 .pickerStyle(.segmented).frame(width: 90).labelsHidden()
+                Button { if let parent = model.current?.parent { model.current = parent } } label: {
+                    Label("Enclosing Folder", systemImage: "arrow.up")
+                }
+                .keyboardShortcut(.upArrow, modifiers: .command)
+                .disabled(model.current?.parent == nil)
+                .help("Enclosing Folder (⌘↑)")
                 Button("Rescan") { model.scan(model.target, fresh: true) }
                 Button("New Scan") { model.phase = .intro }
             }
@@ -210,6 +216,10 @@ struct DiskChildrenList: View {
     let node: DiskNode
     let model: SpaceLensModel
 
+    private func open(_ child: DiskNode) {
+        if child.isDirectory && !child.children.isEmpty { model.current = child }
+    }
+
     var body: some View {
         let _ = model.version
         VStack(alignment: .leading, spacing: 0) {
@@ -225,15 +235,20 @@ struct DiskChildrenList: View {
                         TriStateToggle(state: model.selection.contains(child)) { model.toggle(child) }
                             .disabled(!SafetyGuard.isAllowed(child.url))
                         Image(systemName: child.isDirectory ? "folder.fill" : "doc.fill")
-                            .foregroundStyle(child.isInaccessible ? Color.orange : (child.isDirectory ? Color.accentColor : Color.secondary))
+                            .foregroundStyle(child.isInaccessible ? Color.warning : (child.isDirectory ? Color.accentColor : Color.secondary))
                         VStack(alignment: .leading) {
                             Text(child.name).lineLimit(1).truncationMode(.middle)
                             ProgressView(value: Double(child.size), total: Double(max(node.size, 1))).controlSize(.mini)
                         }
                         Text(ByteFormat.string(child.size)).monospacedDigit().foregroundStyle(.secondary)
+                        if child.isDirectory && !child.children.isEmpty {
+                            Button { open(child) } label: { Label("Open \(child.name)", systemImage: "chevron.right").labelStyle(.iconOnly) }
+                                .buttonStyle(.borderless)
+                        }
                     }
                     .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { if child.isDirectory && !child.children.isEmpty { model.current = child } }
+                    .onTapGesture(count: 2) { open(child) }
+                    .accessibilityAction(named: "Open folder") { open(child) }
                     .contextMenu {
                         FileActions(url: child.url)
                         if child.isDirectory { Button("Rescan Folder") { model.rescan(child) } }

@@ -25,7 +25,7 @@ private struct GeneralSettings: View {
             Section("Permissions") {
                 LabeledContent("Full Disk Access") {
                     HStack {
-                        Text(state.hasFullDiskAccess ? "Granted" : "Not granted").foregroundStyle(state.hasFullDiskAccess ? .green : .orange)
+                        Text(state.hasFullDiskAccess ? "Granted" : "Not granted").foregroundStyle(state.hasFullDiskAccess ? Color.success : Color.warning)
                         Button("Open Settings") { Permissions.open(.fullDiskAccess) }
                     }
                 }
@@ -34,7 +34,7 @@ private struct GeneralSettings: View {
                         Text(state.helperStatus.title)
                         if state.helperStatus == .enabled && pinged {
                             Text(helperVersion.map { "· responding (v\($0))" } ?? "· not responding")
-                                .foregroundStyle(helperVersion == nil ? .red : .green)
+                                .foregroundStyle(helperVersion == nil ? Color.danger : Color.success)
                         }
                         if state.helperStatus == .enabled {
                             Button("Uninstall") { Task { try? await HelperClient.shared.uninstall(); state.refreshEnvironment() } }

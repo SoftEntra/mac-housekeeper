@@ -131,7 +131,8 @@ Durations assume 1–2 part-time maintainers and are indicative only.
 - [ ] External safety review of all rules and the helper; fuzz the path validation
 - [ ] Localization (start: English plus community languages via String Catalogs)
 - [x] Accessibility pass 1: VoiceOver labels on all icon-only buttons, toggle semantics on checkboxes, spoken status messages
-- [ ] Accessibility pass 2: full VoiceOver walkthrough of every screen, keyboard-only navigation, Increase Contrast
+- [x] Accessibility pass 2 (code audit): status colours meet 4.5:1 contrast in light and dark mode (system orange/green measured 1.8:1); keyboard access for Space Lens (Open-folder button and accessibility action, ⌘↑ for Enclosing Folder)
+- [ ] Accessibility pass 3: hands-on VoiceOver and keyboard-only walkthrough of every screen (needs a person at the Mac)
 - [ ] Docs site, screenshots, "how we keep your files safe" page
 
 ## 6. Quality & testing

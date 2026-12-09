@@ -48,12 +48,12 @@ struct OnboardingView: View {
     private var fullDiskAccess: some View {
         VStack(spacing: 14) {
             Image(systemName: state.hasFullDiskAccess ? "checkmark.shield.fill" : "lock.shield")
-                .font(.system(size: 56)).foregroundStyle(state.hasFullDiskAccess ? .green : .orange)
+                .font(.system(size: 56)).foregroundStyle(state.hasFullDiskAccess ? Color.success : Color.warning)
             Text("Full Disk Access").font(.largeTitle.weight(.semibold))
             Text("macOS protects Mail, Safari, Messages and app containers. Cleaner needs Full Disk Access to scan them. Without it, everything else still works.")
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
             if state.hasFullDiskAccess {
-                Text("Granted").foregroundStyle(.green).font(.headline)
+                Text("Granted").foregroundStyle(Color.success).font(.headline)
             } else {
                 Text("Open System Settings, then switch on Cleaner under Privacy & Security → Full Disk Access.")
                     .font(.callout).multilineTextAlignment(.center)

@@ -105,7 +105,7 @@ struct PrivacyView: View {
                                 }
                                 Text(item.category.rawValue)
                                 if item.category == .passwords {
-                                    Text("Removes saved logins").font(.caption).foregroundStyle(.red)
+                                    Text("Removes saved logins").font(.caption).foregroundStyle(Color.danger)
                                 }
                                 Spacer()
                                 if item.count > 0 { Text("\(item.count.formatted()) items").foregroundStyle(.secondary) }

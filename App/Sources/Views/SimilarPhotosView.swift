@@ -142,9 +142,9 @@ private struct PhotoTile: View {
                 }
                 .frame(width: 150, height: 150).clipped()
                 .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(selected ? Color.red : (isBest ? .green : .clear), lineWidth: 3))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(selected ? Color.danger : (isBest ? .green : .clear), lineWidth: 3))
                 Image(systemName: selected ? "trash.circle.fill" : (isBest ? "star.circle.fill" : "circle"))
-                    .font(.title2).foregroundStyle(selected ? .red : (isBest ? .green : .secondary))
+                    .font(.title2).foregroundStyle(selected ? Color.danger : (isBest ? Color.success : .secondary))
                     .background(Circle().fill(.background)).padding(6)
             }
         }

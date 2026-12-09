@@ -79,7 +79,7 @@ struct MonitorView: View {
                                value: "\(ByteFormat.string(Int64(model.snapshot.memoryUsed))) of \(ByteFormat.string(Int64(model.snapshot.memoryTotal)))") {
                         LabeledContent("Pressure") {
                             Text(model.snapshot.memoryPressure.rawValue)
-                                .foregroundStyle(model.snapshot.memoryPressure == .normal ? .green : (model.snapshot.memoryPressure == .warning ? .orange : .red))
+                                .foregroundStyle(model.snapshot.memoryPressure == .normal ? Color.success : (model.snapshot.memoryPressure == .warning ? Color.warning : Color.danger))
                         }
                         LabeledContent("Compressed", value: ByteFormat.string(Int64(model.snapshot.memoryCompressed)))
                         LabeledContent("Swap", value: ByteFormat.string(Int64(model.snapshot.swapUsed)))
@@ -96,7 +96,7 @@ struct MonitorView: View {
                             LabeledContent("Upload", value: String(format: "%.1f Mbps", speed.uploadMbps))
                             if let rpm = speed.responsivenessRPM { LabeledContent("Responsiveness", value: "\(rpm) RPM") }
                         }
-                        if let error = model.speedError { Text(error).font(.caption).foregroundStyle(.red) }
+                        if let error = model.speedError { Text(error).font(.caption).foregroundStyle(Color.danger) }
                         Button(model.speedRunning ? "Testing…" : "Run Speed Test") { model.runSpeedTest() }
                             .disabled(model.speedRunning)
                             .help("Uses macOS's built-in networkQuality tool and Apple's servers.")

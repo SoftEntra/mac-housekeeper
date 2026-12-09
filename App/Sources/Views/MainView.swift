@@ -85,7 +85,7 @@ private struct SidebarStatus: View {
                     Permissions.open(.fullDiskAccess)
                 } label: {
                     Label("Grant Full Disk Access", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.warning)
                 }
                 .buttonStyle(.plain)
                 .help("Some files can't be scanned without Full Disk Access.")

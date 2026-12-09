@@ -37,7 +37,7 @@ struct ExtensionsView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack {
                                         Text(item.name).lineLimit(1)
-                                        if item.isOrphan { Text("Orphaned").font(.caption2).foregroundStyle(.orange) }
+                                        if item.isOrphan { Text("Orphaned").font(.caption2).foregroundStyle(Color.warning) }
                                     }
                                     Text([item.owner, item.identifier].compactMap { $0 }.joined(separator: " · "))
                                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)

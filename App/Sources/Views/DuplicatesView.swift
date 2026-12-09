@@ -99,7 +99,7 @@ struct DuplicatesView: View {
                                 FileRow(url: file.url, size: file.size,
                                         subtitle: "\((file.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)"
                                             + (file.modified.map { " · modified \($0.relative)" } ?? ""))
-                                if !model.selection.contains(file.id) { Text("Keep").font(.caption).foregroundStyle(.green) }
+                                if !model.selection.contains(file.id) { Text("Keep").font(.caption).foregroundStyle(Color.success) }
                             }
                         }
                     }

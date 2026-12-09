@@ -93,7 +93,7 @@ struct DoneView: View {
         VStack(spacing: 16) {
             Spacer()
             Image(systemName: failures == 0 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                .font(.system(size: 64)).foregroundStyle(failures == 0 ? .green : .orange)
+                .font(.system(size: 64)).foregroundStyle(failures == 0 ? Color.success : Color.warning)
             Text(freed > 0 ? "\(verb) \(ByteFormat.string(freed))" : "\(verb) \(count) item\(count == 1 ? "" : "s")")
                 .font(.largeTitle.weight(.semibold))
             if failures > 0 {
@@ -279,7 +279,7 @@ struct SafetyBadge: View {
             .accessibilityLabel("Safety: \(level.rawValue)")
     }
     private var color: Color {
-        switch level { case .safe: .green; case .review: .orange; case .expert: .red }
+        switch level { case .safe: Color.success; case .review: Color.warning; case .expert: Color.danger }
     }
 }
 
@@ -336,7 +336,7 @@ struct NoticeBanner: View {
 
     var body: some View {
         HStack {
-            Image(systemName: symbol).foregroundStyle(.orange)
+            Image(systemName: symbol).foregroundStyle(Color.warning)
             Text(text).font(.callout)
             Spacer()
             if let buttonTitle, let action { Button(buttonTitle, action: action) }
@@ -349,4 +349,22 @@ struct NoticeBanner: View {
 
 extension Date {
     var relative: String { formatted(.relative(presentation: .named)) }
+}
+
+/// Status colours that keep at least 4.5:1 contrast for small text in light and dark mode
+/// (system orange/green measure under 2:1 on light backgrounds).
+extension Color {
+    static let warning = Color.adaptive(light: 0xA64B00, dark: 0xFF9F0A)
+    static let success = Color.adaptive(light: 0x146C2E, dark: 0x32D74B)
+    static let danger = Color.adaptive(light: 0xC0201A, dark: 0xFF6961)
+
+    static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua])
+                .map { $0 == .darkAqua || $0 == .accessibilityHighContrastDarkAqua } ?? false
+            let hex = isDark ? dark : light
+            return NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                           blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        })
+    }
 }

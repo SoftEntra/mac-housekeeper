@@ -154,7 +154,7 @@ struct SmartCareView: View {
                 } label: {
                     HStack {
                         Image(systemName: rec.severity >= .warning ? "exclamationmark.triangle.fill" : "lightbulb")
-                            .foregroundStyle(rec.severity == .critical ? .red : (rec.severity == .warning ? .orange : .accentColor))
+                            .foregroundStyle(rec.severity == .critical ? Color.danger : (rec.severity == .warning ? Color.warning : .accentColor))
                         VStack(alignment: .leading) {
                             Text(rec.title)
                             if !rec.detail.isEmpty { Text(rec.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
@@ -179,9 +179,9 @@ private struct CheckCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(result.title).font(.headline)
             Text(result.headline).font(.title3.weight(.semibold))
-                .foregroundStyle(result.recommendations.contains { $0.severity >= .warning } ? .orange : .primary)
+                .foregroundStyle(result.recommendations.contains { $0.severity >= .warning } ? Color.warning : .primary)
             if let error = result.error {
-                Text(error).font(.caption).foregroundStyle(.red)
+                Text(error).font(.caption).foregroundStyle(Color.danger)
             } else {
                 Text(result.recommendations.isEmpty ? "No action needed" : "\(result.recommendations.count) suggestion(s)")
                     .font(.caption).foregroundStyle(.secondary)
