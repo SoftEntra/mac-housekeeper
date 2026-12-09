@@ -1,0 +1,7 @@
+# Apps without Sparkle/App Store/Homebrew update info, mapped to their GitHub releases.
+# Example:
+#   - bundleID: io.example.App
+#     github: owner/repo
+apps:
+  - bundleID: io.mpv
+    github: mpv-player/mpv
