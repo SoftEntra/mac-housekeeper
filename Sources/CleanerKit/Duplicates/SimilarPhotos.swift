@@ -37,12 +37,13 @@ public struct SimilarGroup: Identifiable, Sendable, Hashable {
 public struct SimilarPhotosFinder: Sendable {
     public var folders: [URL]
     public var includePhotosLibrary: Bool
-    /// Maximum feature-print distance to be "similar" (0.3 strict … 0.8 loose).
+    /// Maximum feature-print distance to be "similar" (0.2 strict … 0.6 loose). Near-duplicate
+    /// shots measure below ~0.35; different screenshots of the same app often fall around 0.4–0.5.
     public var threshold: Float
     /// Only compare photos taken within this time window.
     public var timeWindow: TimeInterval = 600
 
-    public init(folders: [URL], includePhotosLibrary: Bool = false, threshold: Float = 0.5) {
+    public init(folders: [URL], includePhotosLibrary: Bool = false, threshold: Float = 0.35) {
         self.folders = folders; self.includePhotosLibrary = includePhotosLibrary; self.threshold = threshold
     }
 
@@ -70,29 +71,46 @@ public struct SimilarPhotosFinder: Sendable {
             progress?(0.1 + 0.8 * Double(index + 1) / Double(max(refs.count, 1)), "Analyzing photos…")
         }
 
-        // Cluster within time windows (union-find).
-        var parent = Array(0..<refs.count)
-        func find(_ i: Int) -> Int { var i = i; while parent[i] != i { parent[i] = parent[parent[i]]; i = parent[i] }; return i }
-        for i in 0..<refs.count {
-            guard let pi = prints[i] else { continue }
-            var j = i + 1
-            while j < refs.count {
-                if let di = refs[i].0.date, let dj = refs[j].0.date, dj.timeIntervalSince(di) > timeWindow { break }
-                if refs[i].0.date == nil && j - i > 50 { break }
-                if let pj = prints[j] {
-                    var distance: Float = .infinity
-                    if (try? pi.computeDistance(&distance, to: pj)) != nil, distance <= threshold {
-                        parent[find(j)] = find(i)
-                    }
-                }
-                j += 1
-            }
-        }
-        var clusters: [Int: [PhotoRef]] = [:]
-        for i in 0..<refs.count { clusters[find(i), default: []].append(refs[i].0) }
         progress?(1, "Done")
-        return clusters.values.filter { $0.count > 1 }.map { SimilarGroup(photos: $0) }
+        return Self.cluster(dates: refs.map(\.0.date), threshold: threshold, timeWindow: timeWindow) { a, b in
+            guard let pa = prints[a], let pb = prints[b] else { return .infinity }
+            var d: Float = .infinity
+            return (try? pa.computeDistance(&d, to: pb)) != nil ? d : .infinity
+        }
+            .map { SimilarGroup(photos: $0.map { refs[$0].0 }) }
             .sorted { $0.photos.count > $1.photos.count }
+    }
+
+    /// Complete-linkage clustering: a photo joins a group only when it is within `threshold` of
+    /// *every* member. Single linkage (union-find) chains A≈B≈C≈… and merges dozens of merely
+    /// similar-looking images (for example screenshots of one app) into one group.
+    /// Items are in date order; `distance` is infinite for items without a feature print.
+    /// Returns groups of indices with at least two members.
+    static func cluster(dates: [Date?], threshold: Float, timeWindow: TimeInterval,
+                        distance: (Int, Int) -> Float) -> [[Int]] {
+        var groups: [[Int]] = []
+        var open: [Int] = []   // indices into `groups` still inside the time window
+        for i in dates.indices {
+            if let date = dates[i] {
+                open.removeAll { g in
+                    guard let first = dates[groups[g][0]] else { return false }
+                    return date.timeIntervalSince(first) > timeWindow
+                }
+            } else if open.count > 50 {
+                open.removeFirst(open.count - 50)
+            }
+            var best: (group: Int, worst: Float)?
+            for g in open {
+                var worst: Float = 0
+                for member in groups[g] {
+                    worst = max(worst, distance(i, member))
+                    if worst > threshold { break }
+                }
+                if worst <= threshold, worst < (best?.worst ?? .infinity) { best = (g, worst) }
+            }
+            if let best { groups[best.group].append(i) } else { groups.append([i]); open.append(groups.count - 1) }
+        }
+        return groups.filter { $0.count > 1 }
     }
 
     // MARK: Loading

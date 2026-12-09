@@ -82,6 +82,7 @@ public actor Journal {
         }
         if failed.isEmpty {
             try? fm.removeItem(at: directory.appendingPathComponent("\(session).jsonl"))
+            if restored > 0 { HistoryStore.markUndone(session: session) }
         }
         return (restored, failed)
     }

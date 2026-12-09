@@ -198,10 +198,62 @@ Bugs found and fixed:
 
 Performance benchmarks against the §S5 budgets: **done**, and all budgets are met (see [BENCHMARKS.md](BENCHMARKS.md)). This also found and fixed a full-disk double-counting bug.
 
-Still to do: the manual QA matrix (§6) with Full Disk Access and the helper installed (signed build ready, waiting for user approval in System Settings), and UI tests.
+## 10b. Testing phase — full QA pass with helper and Full Disk Access (2026-12-09)
+
+Signed build, helper approved, Full Disk Access granted. Every CLI command ran against real data. Every app screen was driven
+through the accessibility API (scan, results, actions) and checked in screenshots. Tests: 69 in 19 suites.
+
+**Privileged helper (19 checks, all pass):**
+- An ad-hoc signed client and a client with the wrong identifier are refused.
+- It removes allowed files.
+- A symlink as the last path component removes only the link, never its target.
+- Parent-symlink escapes, `..` traversal, relative and out-of-allowlist paths are rejected.
+- Unknown tasks are rejected. Flush DNS, purge and the background-task dump run.
+- `launchctl` rejects bad actions, `com.apple.*` labels and injection.
+- Wi-Fi rejects bad interfaces and empty SSIDs.
+- The app reaches the helper end to end through Maintenance → Flush DNS.
+
+**End to end:**
+- Uninstall → Undo restores every item byte-for-byte. History now marks undone sessions.
+- Login item disable/enable round-trips through launchd.
+- The background agent registers, idles at 0% CPU and 24 MB, and unregisters cleanly.
+- The speed test works.
+
+Bugs found and fixed:
+- **Cleanup stalled for minutes:** the open-file guard called `proc_listpidspath` once per item. Each call walks every process,
+  so cleaning 1,465 junk items took 311 s. It now takes one `OpenFiles.Snapshot` per request, and the same scan takes 8.8 s.
+- **Leftovers never removed:** the self-protection check used a bare string prefix, so it also protected every
+  `~/Library/Application Support/Cleaner*` folder that belongs to other apps.
+- **Similar Photos over-grouped:** single-linkage union-find chained merely similar images (123 different app screenshots in one
+  group, 122 pre-selected). It is now complete-linkage, with a stricter default threshold (0.35, measured on real data) and three new tests.
+- **Layout:**
+  - The Space Lens start screen with many volumes overflowed the window and pushed the sidebar under the title bar. Intros now use `CenteredScroll`.
+  - Sidebar rows showed through the disk-space bar.
+- **VoiceOver:** Space Lens volume buttons and the sidebar disk bar were exposed only as unlabeled progress indicators.
+- **Wrong values:**
+  - RAM was shown in decimal units (16 GB read as 17.18 GB).
+  - `updates --json` printed a banner on stdout, which made the output invalid JSON.
+  - A cloud account name had double parentheses.
+  - Never-opened apps could never count as "unused", because the scan itself updated their access date.
+- **CLI and copy:**
+  - `uninstall X.app` and system apps gave the wrong error.
+  - `undo --list` printed nothing when there were no sessions.
+  - Privacy reported "0 items" without explaining that Full Disk Access was missing.
+  - Counts said "1 items" or "suggestion(s)", and Smart Care's summary dropped warnings past the third.
+  - Permissions showed bundle ids instead of app names.
+  - The search field in the Uninstaller was truncated.
+  - A stray "·" appeared for apps without a version.
+  - The helper status in Settings was cut off.
+  - Maintenance output was cut mid-line, and "Run" was enabled with nothing selected.
+
+Known limitations (not bugs):
+- An update feed that cannot be reached (Downie's server during this run) is skipped silently, so the app is shown as up to date.
+- Destructive runs on the user's real data (System Junk "Move to Trash", Privacy "Clean", installing updates) were not run.
+  The shared executor and Undo path were verified with fixtures instead.
 
 ## 11. Immediate next steps
 
-1. **Manual QA:** run the §6 matrix on the signed build with Full Disk Access + helper approved.
-2. Create the GitHub repository and set the final bundle id, Sparkle feed URL and EdDSA key.
-3. First signed, notarized pre-release, then a Homebrew cask.
+1. **VoiceOver walkthrough** by a person (pass 3), and a manual cleanup of real junk on a test account.
+2. Report update checks that failed instead of skipping them silently.
+3. Create the GitHub repository and set the final bundle id, Sparkle feed URL and EdDSA key.
+4. First signed, notarized pre-release, then a Homebrew cask.

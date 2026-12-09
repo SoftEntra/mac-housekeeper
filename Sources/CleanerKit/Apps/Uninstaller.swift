@@ -157,24 +157,24 @@ public struct ApplicationsHealthCheck: HealthCheck {
         var recs: [Recommendation] = []
         if !unused.isEmpty {
             let bytes = unused.reduce(0) { $0 + $1.bundleSize }
-            recs.append(Recommendation(id: "apps.unused", title: "\(unused.count) apps not used in \(SettingsStore.load().unusedAppDays) days",
+            recs.append(Recommendation(id: "apps.unused", title: "\(Plural.count(unused.count, "app")) not used in \(SettingsStore.load().unusedAppDays) days",
                                        detail: unused.prefix(4).map(\.name).joined(separator: ", "), module: .uninstaller, bytes: bytes))
         }
         if !leftovers.isEmpty {
             let bytes = leftovers.reduce(0) { $0 + $1.item.size }
             recs.append(Recommendation(id: "apps.leftovers", title: "Leftovers of removed apps",
-                                       detail: "\(leftovers.count) items, \(ByteFormat.string(bytes))", module: .uninstaller, bytes: bytes))
+                                       detail: "\(Plural.count(leftovers.count, "item")), \(ByteFormat.string(bytes))", module: .uninstaller, bytes: bytes))
         }
         if SettingsStore.load().updateChecksEnabled {
             let updates = await UpdateChecker().check(apps)
             if !updates.isEmpty {
-                recs.append(Recommendation(id: "apps.updates", title: "\(updates.count) app updates available",
+                recs.append(Recommendation(id: "apps.updates", title: "\(Plural.count(updates.count, "app update")) available",
                                            detail: updates.prefix(4).map(\.app.name).joined(separator: ", "),
                                            severity: .warning, module: .updater))
             }
         }
         return CheckResult(checkID: id, title: title,
-                           headline: recs.isEmpty ? "Apps look good" : "\(recs.count) suggestions",
+                           headline: recs.isEmpty ? "Apps look good" : Plural.count(recs.count, "suggestion"),
                            recommendations: recs)
     }
 }

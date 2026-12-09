@@ -88,7 +88,7 @@ struct UpdaterView: View {
     private var results: some View {
         let selected = model.updates.filter { model.selection.contains($0.id) }
         return VStack(spacing: 0) {
-            ModuleHeader(title: model.updates.isEmpty ? "All apps are up to date" : "\(model.updates.count) updates available",
+            ModuleHeader(title: model.updates.isEmpty ? "All apps are up to date" : "\(Plural.count(model.updates.count, "update")) available",
                          subtitle: "Downloads are verified (signature and developer) before installing.") {
                 Button("Check Again") { model.check() }
             }

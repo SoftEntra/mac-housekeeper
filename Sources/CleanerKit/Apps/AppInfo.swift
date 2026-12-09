@@ -108,13 +108,14 @@ public enum AppInventory {
                        minimumSystemVersion: info["LSMinimumSystemVersion"] as? String)
     }
 
-    /// Spotlight's last-used date, falling back to the access date.
+    /// Spotlight's last-used date. An app that was never opened counts from the day it was added.
+    /// The access date is not used: scanning a bundle (including our own scans) updates it.
     public static func lastUsedDate(_ url: URL) -> Date? {
-        if let item = MDItemCreateWithURL(kCFAllocatorDefault, url as CFURL),
-           let date = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date {
-            return date
+        if let item = MDItemCreateWithURL(kCFAllocatorDefault, url as CFURL) {
+            if let date = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date { return date }
+            if let date = MDItemCopyAttribute(item, kMDItemDateAdded) as? Date { return date }
         }
-        return (try? url.resourceValues(forKeys: [.contentAccessDateKey]))?.contentAccessDate
+        return (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate
     }
 
     static func architecture(_ bundle: Bundle) -> AppInfo.Architecture {

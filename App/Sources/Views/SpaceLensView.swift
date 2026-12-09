@@ -86,7 +86,7 @@ final class SpaceLensModel {
             version += 1
             saveCache()
             state.finished(report, module: .spaceLens, summary: "Space Lens cleanup")
-            state.show("Moved \(report.removedCount) items to the Trash (\(ByteFormat.string(report.freedBytes)))")
+            state.show("Moved \(Plural.count(report.removedCount, "item")) to the Trash (\(ByteFormat.string(report.freedBytes)))")
             phase = .results
         }
     }
@@ -112,8 +112,17 @@ struct SpaceLensView: View {
     }
 
     private var intro: some View {
+        CenteredScroll { introContent }
+            .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                _ = providers.first?.loadObject(ofClass: URL.self) { url, _ in
+                    if let url { Task { @MainActor in model.scan(url) } }
+                }
+                return true
+            }
+    }
+
+    private var introContent: some View {
         VStack(spacing: 20) {
-            Spacer()
             Image(systemName: Module.spaceLens.symbol).font(.system(size: 64, weight: .light)).foregroundStyle(.tint)
             Text("See what takes up space").font(.largeTitle.weight(.semibold))
             Text("Build an interactive map of a disk or folder, sorted by size.").font(.title3).foregroundStyle(.secondary)
@@ -132,6 +141,13 @@ struct SpaceLensView: View {
                         .frame(width: 380).padding(10)
                     }
                     .buttonStyle(.bordered)
+                    // A ProgressView inside a button label hides the button from VoiceOver; describe it explicitly.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(volume.name)
+                    .accessibilityValue("\(ByteFormat.string(volume.available)) free of \(ByteFormat.string(volume.total))")
+                    .accessibilityHint("Scans this disk")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { model.scan(volume.url) }
                 }
                 HStack {
                     Button("Scan Home Folder") { model.scan(PathUtils.home) }
@@ -143,15 +159,8 @@ struct SpaceLensView: View {
                     }
                 }
             }
-            Spacer()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-            _ = providers.first?.loadObject(ofClass: URL.self) { url, _ in
-                if let url { Task { @MainActor in model.scan(url) } }
-            }
-            return true
-        }
+        .padding(40)
     }
 
     private var results: some View {
@@ -225,7 +234,9 @@ struct DiskChildrenList: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.hovered?.name ?? node.name).font(.headline).lineLimit(1).truncationMode(.middle)
-                Text("\(ByteFormat.string((model.hovered ?? node).size)) · \((model.hovered ?? node).fileCount.formatted()) files")
+                let shown = model.hovered ?? node
+                Text(shown.isDirectory ? "\(ByteFormat.string(shown.size)) · \(Plural.count(shown.fileCount, "file"))"
+                                       : "\(ByteFormat.string(shown.size)) · File")
                     .foregroundStyle(.secondary)
             }
             .padding(12)

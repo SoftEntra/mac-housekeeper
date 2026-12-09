@@ -76,14 +76,14 @@ struct MonitorView: View {
                         ProcessList(processes: model.snapshot.topCPU) { String(format: "%.0f%%", $0.cpuPercent) }
                     }
                     MetricCard(title: "Memory", symbol: "memorychip",
-                               value: "\(ByteFormat.string(Int64(model.snapshot.memoryUsed))) of \(ByteFormat.string(Int64(model.snapshot.memoryTotal)))") {
+                               value: "\(ByteFormat.memory(Int64(model.snapshot.memoryUsed))) of \(ByteFormat.memory(Int64(model.snapshot.memoryTotal)))") {
                         LabeledContent("Pressure") {
                             Text(model.snapshot.memoryPressure.rawValue)
                                 .foregroundStyle(model.snapshot.memoryPressure == .normal ? Color.success : (model.snapshot.memoryPressure == .warning ? Color.warning : Color.danger))
                         }
-                        LabeledContent("Compressed", value: ByteFormat.string(Int64(model.snapshot.memoryCompressed)))
-                        LabeledContent("Swap", value: ByteFormat.string(Int64(model.snapshot.swapUsed)))
-                        ProcessList(processes: model.snapshot.topMemory) { ByteFormat.string(Int64($0.memoryBytes)) }
+                        LabeledContent("Compressed", value: ByteFormat.memory(Int64(model.snapshot.memoryCompressed)))
+                        LabeledContent("Swap", value: ByteFormat.memory(Int64(model.snapshot.swapUsed)))
+                        ProcessList(processes: model.snapshot.topMemory) { ByteFormat.memory(Int64($0.memoryBytes)) }
                     }
                     MetricCard(title: "Disk", symbol: "internaldrive", value: "\(ByteFormat.string(model.snapshot.diskAvailable)) free") {
                         ProgressView(value: Double(model.snapshot.diskTotal - model.snapshot.diskAvailable), total: Double(max(model.snapshot.diskTotal, 1)))

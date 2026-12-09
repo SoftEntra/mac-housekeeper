@@ -159,21 +159,21 @@ public struct PerformanceHealthCheck: HealthCheck {
         let orphans = items.filter(\.isOrphan)
         var recs: [Recommendation] = []
         if !orphans.isEmpty {
-            recs.append(Recommendation(id: "perf.orphans", title: "\(orphans.count) broken launch items",
+            recs.append(Recommendation(id: "perf.orphans", title: Plural.count(orphans.count, "broken launch item"),
                                        detail: "They point to programs that no longer exist.", severity: .warning, module: .loginItems))
         }
         let unsigned = active.filter { $0.signature == .unsigned || $0.signature == .invalid }
         if !unsigned.isEmpty {
-            recs.append(Recommendation(id: "perf.unsigned", title: "\(unsigned.count) unsigned background items",
+            recs.append(Recommendation(id: "perf.unsigned", title: Plural.count(unsigned.count, "unsigned background item"),
                                        detail: unsigned.prefix(3).map(\.displayName).joined(separator: ", "),
                                        severity: .warning, module: .loginItems))
         }
         let due = MaintenanceTask.all.filter(\.isDue)
         if !due.isEmpty {
-            recs.append(Recommendation(id: "perf.maintenance", title: "\(due.count) maintenance tasks due",
+            recs.append(Recommendation(id: "perf.maintenance", title: "\(Plural.count(due.count, "maintenance task")) due",
                                        detail: due.map(\.name).joined(separator: ", "), module: .maintenance))
         }
         progress(1, "Done")
-        return CheckResult(checkID: id, title: title, headline: "\(active.count) items start automatically", recommendations: recs)
+        return CheckResult(checkID: id, title: title, headline: "\(Plural.count(active.count, "item")) \(active.count == 1 ? "starts" : "start") automatically", recommendations: recs)
     }
 }

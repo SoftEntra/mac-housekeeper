@@ -44,6 +44,7 @@ public enum CloudCleanup {
         var account = String(folder.dropFirst(prefix.count))
         if account.hasPrefix("-") { account.removeFirst() }
         if account.hasPrefix(prefix) { account = String(account.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces) }
+        if account.hasPrefix("("), account.hasSuffix(")") { account = String(account.dropFirst().dropLast()) }
         return account.isEmpty ? name : "\(name) (\(account))"
     }
 

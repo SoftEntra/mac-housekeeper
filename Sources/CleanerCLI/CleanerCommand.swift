@@ -60,7 +60,7 @@ func parseDays(_ text: String) -> Int? {
 }
 
 func printReport(_ report: CleanupReport, dryRun: Bool) {
-    print("\(dryRun ? "Would free" : "Freed") \(ByteFormat.string(report.freedBytes)) (\(report.removedCount) items).")
+    print("\(dryRun ? "Would free" : "Freed") \(ByteFormat.string(report.freedBytes)) (\(Plural.count(report.removedCount, "item"))).")
     for failure in report.failures.prefix(20) { print("  ! \(failure.path): \(failure.reason)") }
     if !dryRun && report.removedCount > 0 { print("Undo with: cleaner undo") }
 }
@@ -159,12 +159,17 @@ struct Uninstall: AsyncParsableCommand {
 
     func run() async throws {
         let url: URL
-        if app.hasSuffix(".app"), FileManager.default.fileExists(atPath: app) {
+        let name = app.hasSuffix(".app") ? String(app.dropLast(4)) : app
+        if app.hasSuffix(".app"), FileManager.default.fileExists(atPath: app), app.contains("/") {
             url = URL(fileURLWithPath: app)
         } else if let found = await AppInventory.scan().first(where: {
-            $0.name.caseInsensitiveCompare(app) == .orderedSame || $0.bundleID == app
+            $0.name.caseInsensitiveCompare(name) == .orderedSame || $0.bundleID == app
+                || $0.url.deletingPathExtension().lastPathComponent.caseInsensitiveCompare(name) == .orderedSame
         }) {
             url = found.url
+        } else if FileManager.default.fileExists(atPath: "/System/Applications/\(name).app")
+                    || FileManager.default.fileExists(atPath: "/System/Applications/Utilities/\(name).app") {
+            throw ValidationError("\(name) is part of macOS and can't be uninstalled.")
         } else {
             throw ValidationError("App not found: \(app)")
         }
@@ -303,11 +308,14 @@ struct Privacy: AsyncParsableCommand {
             return
         }
         let items = PrivacyScanner.scan()
+        if !Permissions.hasFullDiskAccess {
+            FileHandle.standardError.write(Data("Note: without Full Disk Access, browser data is hidden or incomplete. Grant it to your terminal for full results.\n".utf8))
+        }
         if output.json {
             printJSON(items.map { ["browser": $0.profile.browser, "profile": $0.profile.name, "category": $0.category.rawValue,
                                    "count": $0.count, "bytes": $0.size] })
         } else {
-            items.forEach { print("\($0.profile.browser) [\($0.profile.name)] \($0.category.rawValue): \($0.count) items, \(ByteFormat.string($0.size))") }
+            items.forEach { print("\($0.profile.browser) [\($0.profile.name)] \($0.category.rawValue): \(Plural.count($0.count, "item")), \(ByteFormat.string($0.size))") }
         }
     }
 }
@@ -363,7 +371,8 @@ struct Updates: AsyncParsableCommand {
     @OptionGroup var output: OutputOptions
 
     func run() async throws {
-        print("Contacting: \(UpdateChecker.contactedHosts.joined(separator: ", "))")
+        // Status goes to stderr so `--json` output stays parseable.
+        FileHandle.standardError.write(Data("Contacting: \(UpdateChecker.contactedHosts.joined(separator: ", "))\n".utf8))
         let updates = await UpdateChecker().check(await AppInventory.scan())
         if output.json {
             printJSON(updates.map { ["app": $0.app.name, "current": $0.app.version, "new": $0.newVersion, "source": $0.source.rawValue] })
@@ -427,7 +436,7 @@ struct Monitor: AsyncParsableCommand {
         try await Task.sleep(for: .seconds(1))
         let s = await monitor.sample()
         print(String(format: "CPU: %.0f%%", s.cpuTotal * 100))
-        print("Memory: \(ByteFormat.string(Int64(s.memoryUsed))) of \(ByteFormat.string(Int64(s.memoryTotal))) — pressure \(s.memoryPressure.rawValue)")
+        print("Memory: \(ByteFormat.memory(Int64(s.memoryUsed))) of \(ByteFormat.memory(Int64(s.memoryTotal))) — pressure \(s.memoryPressure.rawValue)")
         print("Disk: \(ByteFormat.string(s.diskAvailable)) free (\(ByteFormat.string(s.diskPurgeable)) purgeable)")
         if let b = s.battery {
             print("Battery: \(b.chargePercent)%\(b.healthPercent.map { ", health \($0)%" } ?? "")\(b.cycleCount.map { ", \($0) cycles" } ?? "")")
@@ -452,7 +461,9 @@ struct Undo: AsyncParsableCommand {
 
     func run() async throws {
         if list {
-            for s in await Journal.shared.sessions() { print(s) }
+            let sessions = await Journal.shared.sessions()
+            if sessions.isEmpty { print("No cleanup sessions yet.") }
+            for s in sessions { print(s) }
             return
         }
         var target = session

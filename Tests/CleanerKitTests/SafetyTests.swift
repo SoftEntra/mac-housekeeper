@@ -46,6 +46,30 @@ struct SafetyGuardTests {
         #expect(!SafetyGuard.isAllowed(URL(fileURLWithPath: "/Volumes/External")))
         #expect(SafetyGuard.isAllowed(URL(fileURLWithPath: "/Volumes/External/old.iso")))
         #expect(!SafetyGuard.isAllowed(AppPaths.supportDirectory.appendingPathComponent("history.json")))
+        #expect(!SafetyGuard.isAllowed(AppPaths.supportDirectory))
+        // Another app whose folder merely starts with the same name is not Cleaner's data.
+        let sibling = AppPaths.supportDirectory.deletingLastPathComponent()
+            .appendingPathComponent(AppPaths.supportDirectory.lastPathComponent + " Pro")
+        #expect(SafetyGuard.isAllowed(sibling))
+    }
+
+    @Test("Open-file snapshot finds files held open by another process")
+    func openFileSnapshot() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("cleaner-open-\(UUID().uuidString).txt")
+        try Data("x".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let holder = Process()
+        holder.executableURL = URL(fileURLWithPath: "/usr/bin/tail")
+        holder.arguments = ["-f", url.path]
+        try holder.run()
+        defer { holder.terminate() }
+        var found: String?
+        for _ in 0..<50 where found == nil {
+            found = OpenFiles.Snapshot().holder(of: url)
+            if found == nil { usleep(20_000) }
+        }
+        #expect(found == "tail")
+        #expect(OpenFiles.Snapshot().holder(of: url.deletingLastPathComponent().appendingPathComponent("not-open.txt")) == nil)
     }
 
     @Test("/private aliases are protected the same way", arguments: ["/var/db/dslocal", "/private/var/db/dslocal", "/etc/hosts", "/private/etc/hosts"])

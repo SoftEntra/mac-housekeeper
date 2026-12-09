@@ -2,6 +2,37 @@ import Foundation
 import Testing
 @testable import CleanerKit
 
+@Suite("Similar photos")
+struct SimilarPhotoClusterTests {
+    /// Points on a line; distance is the gap between them.
+    static func cluster(_ points: [Float], threshold: Float = 0.35, dates: [Date?]? = nil) -> [[Int]] {
+        SimilarPhotosFinder.cluster(dates: dates ?? points.map { _ in Date(timeIntervalSince1970: 0) },
+                                    threshold: threshold, timeWindow: 3600) { abs(points[$0] - points[$1]) }
+    }
+
+    @Test("A chain of slightly different images is not merged into one group")
+    func noChaining() {
+        // 0.0 ≈ 0.3 ≈ 0.6 ≈ 0.9: each neighbour is similar, but the ends are not.
+        let groups = Self.cluster([0.0, 0.3, 0.6, 0.9])
+        #expect(groups.allSatisfy { $0.count <= 2 })
+        for group in groups {
+            for a in group { for b in group { #expect(abs([0.0, 0.3, 0.6, 0.9][a] - [0.0, 0.3, 0.6, 0.9][b]) <= 0.35) } }
+        }
+    }
+
+    @Test("Near-identical shots form one group; distinct images stay alone")
+    func grouping() {
+        let groups = Self.cluster([0.0, 0.05, 0.1, 5.0, 9.0])
+        #expect(groups == [[0, 1, 2]])
+    }
+
+    @Test("Photos taken far apart in time are never grouped")
+    func timeWindow() {
+        let dates = [Date(timeIntervalSince1970: 0), Date(timeIntervalSince1970: 10_000)]
+        #expect(Self.cluster([0.0, 0.0], dates: dates).isEmpty)
+    }
+}
+
 @Suite("Duplicates")
 struct DuplicateTests {
     @Test("Identical files are grouped; same-size different files are not")
@@ -242,7 +273,7 @@ struct LiveParsingTests {
 struct CloudTests {
     @Test("Provider folder names", arguments: [
         ("GoogleDrive-me@example.com", "Google Drive (me@example.com)"), ("Dropbox", "Dropbox"),
-        ("OneDrive-Personal", "OneDrive (Personal)"), ("iCloudDrive-iCloudDrive (11-16-26 10:29 AM)", "iCloud Drive ((11-16-26 10:29 AM))"),
+        ("OneDrive-Personal", "OneDrive (Personal)"), ("iCloudDrive-iCloudDrive (11-16-26 10:29 AM)", "iCloud Drive (11-16-26 10:29 AM)"),
         ("SomethingElse", "SomethingElse"),
     ])
     func names(_ folder: String, _ expected: String) {

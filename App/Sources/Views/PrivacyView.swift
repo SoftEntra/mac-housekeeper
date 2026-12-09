@@ -108,7 +108,7 @@ struct PrivacyView: View {
                                     Text("Removes saved logins").font(.caption).foregroundStyle(Color.danger)
                                 }
                                 Spacer()
-                                if item.count > 0 { Text("\(item.count.formatted()) items").foregroundStyle(.secondary) }
+                                if item.count > 0 { Text(Plural.count(item.count, "item")).foregroundStyle(.secondary) }
                                 if item.size > 0 { Text(ByteFormat.string(item.size)).monospacedDigit().foregroundStyle(.secondary) }
                             }
                         }

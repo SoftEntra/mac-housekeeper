@@ -27,8 +27,13 @@ struct ModuleIntro: View {
     let action: () -> Void
 
     var body: some View {
+        CenteredScroll {
+            introContent
+        }
+    }
+
+    private var introContent: some View {
         VStack(spacing: 18) {
-            Spacer()
             Image(systemName: module.symbol)
                 .font(.system(size: 64, weight: .light))
                 .foregroundStyle(.tint)
@@ -47,10 +52,25 @@ struct ModuleIntro: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.extraLarge)
             .keyboardShortcut(.defaultAction)
-            Spacer()
         }
         .padding(40)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Centers its content when it fits and scrolls when it does not. Content taller than the
+/// window must never be laid out unclipped: it pushes the whole split view out of the window.
+struct CenteredScroll<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollView(.vertical) {
+                content
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: geometry.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
     }
 }
 
@@ -310,7 +330,7 @@ struct ConfirmRemoval: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog(
-            permanently ? "Permanently delete \(count) items?" : "Move \(count) items to the Trash?",
+            permanently ? "Permanently delete \(Plural.count(count, "item"))?" : "Move \(Plural.count(count, "item")) to the Trash?",
             isPresented: $isPresented, titleVisibility: .visible
         ) {
             Button(permanently ? "Delete \(ByteFormat.string(bytes))" : "Move to Trash", role: .destructive, action: action)

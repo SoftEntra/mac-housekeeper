@@ -8,7 +8,7 @@ struct HistoryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ModuleHeader(title: "\(ByteFormat.string(events.reduce(0) { $0 + $1.freedBytes })) freed in total",
+            ModuleHeader(title: "\(ByteFormat.string(events.reduce(0) { $0 + $1.effectiveFreedBytes })) freed in total",
                          subtitle: "Your activity stays on this Mac.") {
                 Button("Clear History", role: .destructive) { HistoryStore.clear(); load() }
                     .disabled(events.isEmpty)
@@ -21,16 +21,21 @@ struct HistoryView: View {
                         Image(systemName: event.module.symbol).frame(width: 24).foregroundStyle(.tint)
                         VStack(alignment: .leading) {
                             Text(event.summary)
-                            Text("\(event.date.formatted(date: .abbreviated, time: .shortened))\(event.itemCount > 0 ? " · \(event.itemCount) items" : "")")
+                            Text("\(event.date.formatted(date: .abbreviated, time: .shortened))\(event.itemCount > 0 ? " · \(Plural.count(event.itemCount, "item"))" : "")")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if event.freedBytes > 0 { Text(ByteFormat.string(event.freedBytes)).monospacedDigit() }
+                        if event.isUndone {
+                            Text("Undone").font(.caption).foregroundStyle(.secondary)
+                                .padding(.horizontal, 6).padding(.vertical, 2).background(.quaternary, in: Capsule())
+                        } else if event.freedBytes > 0 {
+                            Text(ByteFormat.string(event.freedBytes)).monospacedDigit()
+                        }
                         if let session = event.session, undoable.contains(session) {
                             Button("Undo") {
                                 Task {
                                     let r = await Journal.shared.undo(session: session)
-                                    state.show("Restored \(r.restored) items.")
+                                    state.show("Restored \(Plural.count(r.restored, "item")).")
                                     load()
                                 }
                             }

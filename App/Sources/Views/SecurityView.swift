@@ -70,9 +70,11 @@ struct SecurityView: View {
         @Bindable var model = model
         let visible = model.findings.filter { model.showInfo || $0.severity > .info }
         let threats = model.findings.filter { $0.severity == .threat }.count
+        let warnings = model.findings.filter { $0.severity == .warning }.count
+        let notices = model.findings.filter { $0.severity == .notice }.count
         return VStack(spacing: 0) {
-            ModuleHeader(title: threats > 0 ? "\(threats) known threat(s) found" : "No known threats found",
-                         subtitle: "\(model.findings.filter { $0.severity == .warning }.count) warnings · \(model.findings.filter { $0.severity == .notice }.count) notices") {
+            ModuleHeader(title: threats > 0 ? "\(Plural.count(threats, "known threat")) found" : "No known threats found",
+                         subtitle: "\(Plural.count(warnings, "warning")) · \(Plural.count(notices, "notice"))") {
                 Toggle("Show passed checks", isOn: $model.showInfo)
                 Button("Scan Again") { model.scan() }
             }

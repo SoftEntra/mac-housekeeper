@@ -55,7 +55,7 @@ public actor AlertEvaluator {
             let added = items.subtracting(known)
             if !added.isEmpty {
                 alerts.append(Alert(id: "launch.\(added.sorted().joined())", title: "New background item added",
-                                    body: "\(added.count) new item(s) will start automatically. Review them in Login Items."))
+                                    body: "\(Plural.count(added.count, "new item")) will start automatically. Review them in Login Items."))
             }
         }
         knownLaunchItems = items

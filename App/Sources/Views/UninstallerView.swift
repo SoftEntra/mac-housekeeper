@@ -90,7 +90,7 @@ final class UninstallerModel {
                 let report = try await Uninstaller().uninstall(app, files: files, includeBundle: includeBundle)
                 if includeBundle { apps.removeAll { $0 == app }; selectedApp = nil }
                 state.show("\(includeBundle ? "Uninstalled" : "Reset") \(app.name) — \(ByteFormat.string(report.freedBytes)) freed"
-                           + (report.failures.isEmpty ? "" : ", \(report.failures.count) items failed"))
+                           + (report.failures.isEmpty ? "" : ", \(Plural.count(report.failures.count, "item")) failed"))
                 state.refreshEnvironment()
                 if !includeBundle { select(app) }
             } catch {
@@ -120,7 +120,7 @@ final class UninstallerModel {
             if !rootItems.isEmpty { requests.append(CleanupRequest(items: rootItems, ruleID: label, requiresRoot: true)) }
             let report = await CleanupExecutor().execute(requests, label: label)
             state.finished(report, module: .uninstaller, summary: label == "leftovers" ? "Removed app leftovers" : "Removed installers")
-            state.show("Removed \(report.removedCount) items, \(ByteFormat.string(report.freedBytes)) freed")
+            state.show("Removed \(Plural.count(report.removedCount, "item")), \(ByteFormat.string(report.freedBytes)) freed")
             let removed = Set((items + rootItems).map(\.id))
             leftovers.removeAll { removed.contains($0.id) }
             installers.removeAll { removed.contains($0.id) }
@@ -207,15 +207,17 @@ struct UninstallerView: View {
         @Bindable var model = model
         return HSplitView {
             VStack(spacing: 0) {
-                HStack {
-                    TextField("Search", text: $model.search).textFieldStyle(.roundedBorder)
-                    Picker("Sort", selection: $model.sort) {
-                        ForEach(UninstallerModel.SortOrder.allCases) { Text($0.rawValue).tag($0) }
-                    }.frame(width: 130)
-                    Picker("Source", selection: $model.sourceFilter) {
-                        Text("All Sources").tag(AppInfo.Source?.none)
-                        ForEach(AppInfo.Source.allCases, id: \.self) { Text($0.rawValue).tag(AppInfo.Source?.some($0)) }
-                    }.frame(width: 140).labelsHidden()
+                VStack(spacing: 8) {
+                    TextField("Search apps", text: $model.search).textFieldStyle(.roundedBorder)
+                    HStack {
+                        Picker("Sort", selection: $model.sort) {
+                            ForEach(UninstallerModel.SortOrder.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        Picker("Source", selection: $model.sourceFilter) {
+                            Text("All Sources").tag(AppInfo.Source?.none)
+                            ForEach(AppInfo.Source.allCases, id: \.self) { Text($0.rawValue).tag(AppInfo.Source?.some($0)) }
+                        }.labelsHidden()
+                    }
                 }
                 .padding(.horizontal, 12).padding(.bottom, 8)
                 List(model.visibleApps, selection: Binding(get: { model.selectedApp }, set: { model.select($0) })) { app in
@@ -244,7 +246,9 @@ struct UninstallerView: View {
                 Image(nsImage: app.icon).resizable().frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(app.name).font(.title2.weight(.semibold))
-                    Text("Version \(app.version) · \(app.source.rawValue) · \(app.architecture.rawValue)").foregroundStyle(.secondary)
+                    Text([app.version.isEmpty ? "" : "Version \(app.version)", app.source.rawValue, app.architecture.rawValue]
+                        .filter { !$0.isEmpty }.joined(separator: " · "))
+                        .foregroundStyle(.secondary)
                     Text(app.lastUsed.map { "Last opened \($0.relative)" } ?? "Last opened: unknown").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -354,7 +358,7 @@ struct AppRow: View {
             Image(nsImage: app.icon).resizable().frame(width: 32, height: 32).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(app.name).lineLimit(1)
-                Text("\(app.version) · \(app.source.rawValue)\(app.isUnused ? " · unused" : "")")
+                Text(([app.version, app.source.rawValue] + (app.isUnused ? ["unused"] : [])).filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()

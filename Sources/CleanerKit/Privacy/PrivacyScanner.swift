@@ -210,7 +210,7 @@ public enum PrivacyScanner {
             let fileReport = await executor.execute([CleanupRequest(items: fileRemovals, ruleID: "privacy")], label: "privacy-files")
             report.failures += fileReport.failures
         }
-        HistoryStore.append(HistoryEvent(module: .privacy, summary: "Cleaned \(items.count) privacy items",
+        HistoryStore.append(HistoryEvent(module: .privacy, summary: "Cleaned \(Plural.count(items.count, "privacy item"))",
                                          freedBytes: report.freedBytes, itemCount: report.removedCount, session: session))
         return report
     }

@@ -37,8 +37,20 @@ public extension Collection where Element == FileItem {
 }
 
 /// Human-readable byte formatting (allocated sizes, base 10 like Finder).
+/// "1 item", "2 items", "1,234 items".
+public enum Plural {
+    public static func count(_ n: Int, _ singular: String, _ plural: String? = nil) -> String {
+        "\(n.formatted()) \(n == 1 ? singular : (plural ?? singular + "s"))"
+    }
+}
+
 public enum ByteFormat {
     public static func string(_ bytes: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    /// RAM is sold and reported in binary units (16 GB = 16 GiB), unlike disk sizes.
+    public static func memory(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .memory)
     }
 }

@@ -35,7 +35,7 @@ struct MaintenanceView: View {
                             Text(output.succeeded ? "✓ Done" : "✗ Failed (\(output.status))")
                                 .foregroundStyle(output.succeeded ? Color.success : Color.danger)
                             if !output.combined.isEmpty {
-                                Text(output.combined.suffix(600)).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                                Text(Self.tail(output.combined)).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                             }
                         }
                     }
@@ -45,7 +45,7 @@ struct MaintenanceView: View {
                 .padding(.vertical, 6)
             }
             .listStyle(.inset)
-            ActionBar(selectedBytes: 0, selectedCount: selection.count, actionTitle: "Run", destructive: false, disabled: running != nil) {
+            ActionBar(selectedBytes: 0, selectedCount: selection.count, actionTitle: "Run", destructive: false, disabled: running != nil || selection.isEmpty) {
                 Task {
                     for task in MaintenanceTask.all where selection.contains(task.id) {
                         running = task.id
@@ -58,5 +58,13 @@ struct MaintenanceView: View {
         }
         .navigationTitle("Maintenance")
         .onAppear { selection = Set(MaintenanceTask.all.filter(\.isDue).map(\.id)) }
+    }
+
+    /// The last ~600 characters of command output, starting at a line boundary.
+    static func tail(_ text: String, limit: Int = 600) -> String {
+        guard text.count > limit else { return text }
+        let cut = text.suffix(limit)
+        guard let newline = cut.firstIndex(of: "\n") else { return String(cut) }
+        return "…\n" + cut[cut.index(after: newline)...]
     }
 }

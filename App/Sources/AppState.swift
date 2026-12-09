@@ -53,7 +53,7 @@ final class AppState {
             return
         }
         let result = await Journal.shared.undo(session: session)
-        show(result.failed.isEmpty ? "Restored \(result.restored) items." : "Restored \(result.restored) items; \(result.failed.count) could not be restored.")
+        show(result.failed.isEmpty ? "Restored \(Plural.count(result.restored, "item"))." : "Restored \(Plural.count(result.restored, "item")); \(result.failed.count) could not be restored.")
         refreshEnvironment()
     }
 

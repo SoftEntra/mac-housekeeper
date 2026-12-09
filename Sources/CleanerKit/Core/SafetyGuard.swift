@@ -58,7 +58,7 @@ public enum SafetyGuard {
                 return .denied("Protected user data")
             }
         }
-        for prefix in ownDataPrefixes where path.hasPrefix(prefix) {
+        for prefix in ownDataPrefixes where path == prefix || path.hasPrefix(prefix + "/") {
             return .denied("Cleaner's own data")
         }
         // Volume roots

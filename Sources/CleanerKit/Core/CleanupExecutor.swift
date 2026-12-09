@@ -81,6 +81,7 @@ public struct CleanupExecutor: Sendable {
         var report = CleanupReport(session: session)
         var rootItems: [FileItem] = []
         let fm = FileManager.default
+        let openFiles = OpenFiles.Snapshot()
 
         for item in request.items {
             let verdict = SafetyGuard.check(item.url)
@@ -88,7 +89,7 @@ public struct CleanupExecutor: Sendable {
                 report.failures.append(CleanupFailure(path: item.path, reason: "\(verdict)"))
                 continue
             }
-            if !item.isDirectory, let process = OpenFiles.holder(of: item.url) {
+            if !item.isDirectory, let process = openFiles.holder(of: item.url) {
                 report.failures.append(CleanupFailure(path: item.path, reason: "In use by \(process)"))
                 continue
             }

@@ -160,7 +160,7 @@ public struct SecurityAuditor: Sendable {
         if let out = try? await Shell.run("crontab", ["-l"], timeout: 5), out.succeeded, !out.output.isEmpty {
             let lines = out.output.split(separator: "\n").filter { !$0.hasPrefix("#") }
             if !lines.isEmpty {
-                f.append(SecurityFinding(category: .persistence, severity: .notice, title: "\(lines.count) cron job(s)",
+                f.append(SecurityFinding(category: .persistence, severity: .notice, title: Plural.count(lines.count, "cron job"),
                                          detail: lines.prefix(3).joined(separator: "\n"), path: nil, isRemediable: false))
             }
         }
@@ -198,7 +198,7 @@ public struct SecurityAuditor: Sendable {
         guard let out = try? await Shell.run("profiles", ["list"], timeout: 10), out.succeeded else { return [] }
         let names = out.output.components(separatedBy: "\n").filter { $0.contains("attribute: name:") || $0.contains("profileIdentifier:") }
         guard !names.isEmpty, !out.output.contains("There are no configuration profiles") else { return [] }
-        return [SecurityFinding(category: .profiles, severity: .notice, title: "\(names.count) configuration profile(s) installed",
+        return [SecurityFinding(category: .profiles, severity: .notice, title: "\(Plural.count(names.count, "configuration profile")) installed",
                                 detail: "Profiles can change browser, proxy and DNS settings. Make sure you recognize them (System Settings → Profiles).\n"
                                     + names.prefix(5).map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: "\n"),
                                 path: nil, isRemediable: false)]
@@ -362,15 +362,23 @@ public struct SecurityHealthCheck: HealthCheck {
         let warnings = findings.filter { $0.severity == .warning }
         var recs: [Recommendation] = []
         if !threats.isEmpty {
-            recs.append(Recommendation(id: "security.threats", title: "\(threats.count) known threat(s) found",
-                                       detail: threats.prefix(3).map(\.title).joined(separator: ", "), severity: .critical, module: .security))
+            recs.append(Recommendation(id: "security.threats", title: "\(Plural.count(threats.count, "known threat")) found",
+                                       detail: SecurityAuditor.summarize(threats.map(\.title)), severity: .critical, module: .security))
         }
         if !warnings.isEmpty {
-            recs.append(Recommendation(id: "security.warnings", title: "\(warnings.count) security warning(s)",
-                                       detail: warnings.prefix(3).map(\.title).joined(separator: ", "), severity: .warning, module: .security))
+            recs.append(Recommendation(id: "security.warnings", title: Plural.count(warnings.count, "security warning"),
+                                       detail: SecurityAuditor.summarize(warnings.map(\.title)), severity: .warning, module: .security))
         }
         return CheckResult(checkID: id, title: title,
-                           headline: threats.isEmpty ? (warnings.isEmpty ? "No issues found" : "\(warnings.count) to review") : "\(threats.count) threats",
+                           headline: threats.isEmpty ? (warnings.isEmpty ? "No issues found" : "\(warnings.count) to review") : Plural.count(threats.count, "threat"),
                            recommendations: recs)
+    }
+}
+
+extension SecurityAuditor {
+    /// "A, B, C" or "A, B, C and 2 more".
+    static func summarize(_ titles: [String], limit: Int = 3) -> String {
+        let shown = titles.prefix(limit).joined(separator: ", ")
+        return titles.count > limit ? "\(shown) and \(titles.count - limit) more" : shown
     }
 }

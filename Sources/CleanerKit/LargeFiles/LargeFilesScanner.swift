@@ -125,7 +125,7 @@ public struct ClutterHealthCheck: HealthCheck {
         var recs: [Recommendation] = []
         let bytes = files.reduce(Int64(0)) { $0 + $1.item.size }
         if !files.isEmpty {
-            recs.append(Recommendation(id: "clutter.large", title: "\(files.count) large files not opened in \(settings.largeFileMinimumAgeDays) days",
+            recs.append(Recommendation(id: "clutter.large", title: "\(Plural.count(files.count, "large file")) not opened in \(settings.largeFileMinimumAgeDays) days",
                                        detail: ByteFormat.string(bytes), module: .largeFiles, bytes: bytes))
         }
         if wasted > 0 {

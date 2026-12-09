@@ -7,7 +7,7 @@ final class SimilarPhotosModel {
     var phase: ScanPhase = .intro
     var folders: [URL] = [PathUtils.home.appendingPathComponent("Pictures"), PathUtils.home.appendingPathComponent("Desktop")]
     var includeLibrary = false
-    var sensitivity = 0.5
+    var sensitivity = 0.35
     var groups: [SimilarGroup] = []
     var selection = Set<String>()
     private var task: Task<Void, Never>?
@@ -88,7 +88,7 @@ struct SimilarPhotosView: View {
                                Toggle("Include Photos library (deleted photos go to Recently Deleted)", isOn: $model.includeLibrary)
                                HStack {
                                    Text("Strict")
-                                   Slider(value: $model.sensitivity, in: 0.3...0.8).frame(width: 200)
+                                   Slider(value: $model.sensitivity, in: 0.2...0.6).frame(width: 200)
                                    Text("Loose")
                                }.font(.caption)
                            })) { model.scan(state: state) }
@@ -98,7 +98,7 @@ struct SimilarPhotosView: View {
         let selectedCount = model.selection.count
         let bytes = model.groups.flatMap(\.photos).filter { model.selection.contains($0.id) }.reduce(Int64(0)) { $0 + $1.byteSize }
         return VStack(spacing: 0) {
-            ModuleHeader(title: "\(model.groups.count) groups of similar photos", subtitle: "The suggested best photo of each group is kept.") {
+            ModuleHeader(title: "\(Plural.count(model.groups.count, "group")) of similar photos", subtitle: "The suggested best photo of each group is kept.") {
                 Button("New Scan") { model.phase = .intro }
             }
             ScrollView {

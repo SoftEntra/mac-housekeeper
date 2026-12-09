@@ -84,9 +84,21 @@ struct PermissionsView: View {
 
     private func load() async {
         loading = true
-        let (grants, installed) = await Task.detached { (AppPermissionsReader.read(), await AppInventory.scan()) }.value
+        let (grants, apps) = await Task.detached {
+            let grants = AppPermissionsReader.read()
+            var apps = Dictionary(await AppInventory.scan().map { ($0.bundleID, $0) }, uniquingKeysWith: { a, _ in a })
+            // Apps outside the scanned folders (system apps such as Terminal, this app's own build) are
+            // resolved through Launch Services so they show a name and icon instead of a bundle id.
+            for client in Set(grants.map(\.client)) where apps[client] == nil && !client.hasPrefix("/") {
+                if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: client),
+                   let app = AppInventory.load(url) {
+                    apps[client] = app
+                }
+            }
+            return (grants, apps)
+        }.value
         self.grants = grants
-        self.apps = Dictionary(installed.map { ($0.bundleID, $0) }, uniquingKeysWith: { a, _ in a })
+        self.apps = apps
         loading = false
     }
 }

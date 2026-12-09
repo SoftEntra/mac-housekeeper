@@ -16,7 +16,7 @@ struct LoginItemsView: View {
     var body: some View {
         VStack(spacing: 0) {
             ModuleHeader(title: "Login & Background Items",
-                         subtitle: "\(items.filter { !$0.isDisabled && $0.kind != .helper }.count) items start automatically. Disabling is reversible.") {
+                         subtitle: "\(Plural.count(items.filter { !$0.isDisabled && $0.kind != .helper }.count, "item")) start automatically. Disabling is reversible.") {
                 Toggle("Only issues", isOn: $showOnlyIssues)
                 Button("Login Items Settings") { Permissions.open(.loginItems) }
                 Button { Task { await load() } } label: { Label("Refresh", systemImage: "arrow.clockwise").labelStyle(.iconOnly) }.help("Refresh")

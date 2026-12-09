@@ -81,7 +81,7 @@ struct DuplicatesView: View {
         @Bindable var model = model
         let wasted = model.groups.reduce(Int64(0)) { $0 + $1.wastedBytes }
         return VStack(spacing: 0) {
-            ModuleHeader(title: "\(model.groups.count) groups · \(ByteFormat.string(wasted)) wasted",
+            ModuleHeader(title: "\(Plural.count(model.groups.count, "group")) · \(ByteFormat.string(wasted)) wasted",
                          subtitle: "Hard links are skipped. APFS clones may not free space when deleted.") {
                 Picker("Auto-select", selection: $model.keepRule) {
                     ForEach(KeepRule.allCases) { Text($0.rawValue).tag($0) }

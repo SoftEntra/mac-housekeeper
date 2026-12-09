@@ -112,7 +112,7 @@ struct CloudView: View {
             ActionBar(selectedBytes: selected.reduce(0) { $0 + $1.localSize }, selectedCount: selected.count,
                       actionTitle: "Remove Downloads", destructive: false) { confirming = true }
         }
-        .confirmationDialog("Remove local copies of \(selected.count) files?", isPresented: $confirming) {
+        .confirmationDialog("Remove local copies of \(Plural.count(selected.count, "file"))?", isPresented: $confirming) {
             Button("Remove Downloads") { model.evict(state: state) }
         } message: {
             Text("The files stay in your cloud storage and download again when you open them.")

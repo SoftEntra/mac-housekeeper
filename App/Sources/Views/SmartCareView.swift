@@ -183,7 +183,7 @@ private struct CheckCard: View {
             if let error = result.error {
                 Text(error).font(.caption).foregroundStyle(Color.danger)
             } else {
-                Text(result.recommendations.isEmpty ? "No action needed" : "\(result.recommendations.count) suggestion(s)")
+                Text(result.recommendations.isEmpty ? "No action needed" : Plural.count(result.recommendations.count, "suggestion"))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

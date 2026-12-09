@@ -31,10 +31,12 @@ private struct GeneralSettings: View {
                 }
                 LabeledContent("Admin helper") {
                     HStack {
-                        Text(state.helperStatus.title)
                         if state.helperStatus == .enabled && pinged {
-                            Text(helperVersion.map { "· responding (v\($0))" } ?? "· not responding")
+                            Text(helperVersion == nil ? "Not responding" : "Running")
                                 .foregroundStyle(helperVersion == nil ? Color.danger : Color.success)
+                                .help(helperVersion.map { "Installed and responding (protocol v\($0))" } ?? "Installed, but the helper did not answer")
+                        } else {
+                            Text(state.helperStatus.title)
                         }
                         if state.helperStatus == .enabled {
                             Button("Uninstall") { Task { try? await HelperClient.shared.uninstall(); state.refreshEnvironment() } }

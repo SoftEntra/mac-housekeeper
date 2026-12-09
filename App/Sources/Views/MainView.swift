@@ -97,9 +97,15 @@ private struct SidebarStatus: View {
                     Text("\(ByteFormat.string(startup.available)) free of \(ByteFormat.string(startup.total))")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Startup disk")
+                .accessibilityValue("\(ByteFormat.string(startup.available)) free of \(ByteFormat.string(startup.total))")
             }
         }
         .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Opaque bar so sidebar rows scrolling underneath don't show through the status text.
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
     }
 }
