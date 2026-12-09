@@ -23,7 +23,7 @@ struct ExtensionsView: View {
             VStack(spacing: 0) {
                 ModuleHeader(title: category.rawValue, subtitle: subtitle) {
                     if category == .appExtensions || category == .systemExtensions { Button("Open Settings") { Permissions.open(.extensions) } }
-                    Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }.help("Refresh")
+                    Button { Task { await load() } } label: { Label("Refresh", systemImage: "arrow.clockwise").labelStyle(.iconOnly) }.help("Refresh")
                 }
                 if loading {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -55,7 +55,7 @@ struct ExtensionsView: View {
                                     .toggleStyle(.switch).labelsHidden().controlSize(.small)
                                 }
                                 if item.canRemove {
-                                    Button { removing = item } label: { Image(systemName: "trash") }.buttonStyle(.borderless).help("Remove")
+                                    Button { removing = item } label: { Label("Remove \(item.name)", systemImage: "trash").labelStyle(.iconOnly) }.buttonStyle(.borderless).help("Remove")
                                 }
                             }
                             .contextMenu { if let path = item.path { FileActions(url: URL(fileURLWithPath: path)) } }

@@ -126,8 +126,8 @@ struct FolderPicker: View {
                     Image(systemName: "folder")
                     Text((url.path as NSString).abbreviatingWithTildeInPath)
                     Spacer()
-                    Button { roots.removeAll { $0 == url } } label: { Image(systemName: "minus.circle") }
-                        .buttonStyle(.plain).accessibilityLabel("Remove \(url.lastPathComponent)")
+                    Button { roots.removeAll { $0 == url } } label: { Label("Remove \(url.lastPathComponent)", systemImage: "minus.circle").labelStyle(.iconOnly) }
+                        .buttonStyle(.plain)
                 }
             }
             Button("Add Folder…") {

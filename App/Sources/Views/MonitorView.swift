@@ -163,7 +163,7 @@ struct ProcessList: View {
                     Spacer()
                     Text(value(p)).monospacedDigit().foregroundStyle(.secondary)
                     if let app = NSRunningApplication(processIdentifier: p.pid), app.activationPolicy == .regular {
-                        Button { app.terminate() } label: { Image(systemName: "xmark.circle") }
+                        Button { app.terminate() } label: { Label("Quit \(p.name)", systemImage: "xmark.circle").labelStyle(.iconOnly) }
                             .buttonStyle(.borderless).help("Quit \(p.name)")
                     }
                 }

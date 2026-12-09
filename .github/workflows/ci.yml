@@ -11,8 +11,12 @@ jobs:
         run: swift build -c release
       - name: Unit tests
         run: swift test
-      - name: Validate rules
+      - name: Validate rules (loader)
         run: .build/release/cleaner rules
+      - name: Validate rules (JSON Schema)
+        run: |
+          python3 -m pip install --quiet pyyaml jsonschema
+          python3 scripts/validate_rules.py
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build app

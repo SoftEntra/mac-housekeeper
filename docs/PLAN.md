@@ -98,7 +98,8 @@ Durations assume 1–2 part-time maintainers and are indicative only.
 - [x] Permissions service and Full Disk Access onboarding screen
 - [x] CI: build package + app and validate rules on GitHub Actions
 - [x] CI: unit tests (`swift test`)
-- [ ] CI: lint and JSON-Schema validation of rules
+- [x] CI: JSON-Schema validation of rules (`scripts/validate_rules.py`)
+- [ ] CI: SwiftLint
 
 ### Phase 1: v0.1 "Useful on day one" (≈4–5 weeks) · P0
 - [x] [01 System Junk](features/01-system-junk.md): ≥ 40 rules including developer junk
@@ -129,7 +130,8 @@ Durations assume 1–2 part-time maintainers and are indicative only.
 ### v1.0: Hardening
 - [ ] External safety review of all rules and the helper; fuzz the path validation
 - [ ] Localization (start: English plus community languages via String Catalogs)
-- [ ] Accessibility audit (VoiceOver, keyboard, contrast)
+- [x] Accessibility pass 1: VoiceOver labels on all icon-only buttons, toggle semantics on checkboxes, spoken status messages
+- [ ] Accessibility pass 2: full VoiceOver walkthrough of every screen, keyboard-only navigation, Increase Contrast
 - [ ] Docs site, screenshots, "how we keep your files safe" page
 
 ## 6. Quality & testing

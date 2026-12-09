@@ -294,7 +294,9 @@ struct TriStateToggle: View {
                 .font(.title3)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(state == true ? "Selected" : (state == nil ? "Partially selected" : "Not selected"))
+        .accessibilityLabel("Include")
+        .accessibilityValue(state == true ? "Selected" : (state == nil ? "Partially selected" : "Not selected"))
+        .accessibilityAddTraits(.isToggle)
     }
 }
 

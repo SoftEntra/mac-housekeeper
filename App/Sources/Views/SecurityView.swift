@@ -105,7 +105,7 @@ struct SecurityView: View {
             }
             Spacer()
             if let path = finding.path {
-                Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) } label: { Image(systemName: "magnifyingglass") }
+                Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) } label: { Label("Reveal in Finder", systemImage: "magnifyingglass").labelStyle(.iconOnly) }
                     .buttonStyle(.borderless).help("Reveal in Finder")
             }
             if finding.isRemediable && finding.path != nil {

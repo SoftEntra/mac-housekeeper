@@ -81,7 +81,7 @@ private struct CleanupSettings: View {
                     HStack {
                         Text((path as NSString).abbreviatingWithTildeInPath)
                         Spacer()
-                        Button { state.settings.excludedPaths.removeAll { $0 == path } } label: { Image(systemName: "minus.circle") }
+                        Button { state.settings.excludedPaths.removeAll { $0 == path } } label: { Label("Remove \(path)", systemImage: "minus.circle").labelStyle(.iconOnly) }
                             .buttonStyle(.borderless)
                     }
                 }
@@ -148,7 +148,7 @@ private struct PrivacySettings: View {
                     HStack {
                         Text(domain)
                         Spacer()
-                        Button { state.settings.cookieAllowlist.removeAll { $0 == domain } } label: { Image(systemName: "minus.circle") }
+                        Button { state.settings.cookieAllowlist.removeAll { $0 == domain } } label: { Label("Remove \(domain)", systemImage: "minus.circle").labelStyle(.iconOnly) }
                             .buttonStyle(.borderless)
                     }
                 }

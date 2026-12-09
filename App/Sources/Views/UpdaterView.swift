@@ -112,7 +112,7 @@ struct UpdaterView: View {
                         if let url = update.releaseNotesURL { Button("Release Notes") { NSWorkspace.shared.open(url) } }
                         Button("Skip This Version") { model.ignore(update, allVersions: false, state: state) }
                         Button("Ignore App") { model.ignore(update, allVersions: true, state: state) }
-                    } label: { Image(systemName: "ellipsis.circle") }
+                    } label: { Label("More actions for \(update.app.name)", systemImage: "ellipsis.circle").labelStyle(.iconOnly) }
                     .menuStyle(.borderlessButton).fixedSize()
                     Button(update.source == .appStore ? "App Store" : (update.source == .github ? "Download" : "Update")) {
                         model.install([update], state: state)

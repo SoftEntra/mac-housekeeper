@@ -59,6 +59,7 @@ final class AppState {
 
     func show(_ message: String) {
         toast = message
+        AccessibilityNotification.Announcement(message).post()
         Task {
             try? await Task.sleep(for: .seconds(4))
             if toast == message { toast = nil }

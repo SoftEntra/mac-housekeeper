@@ -12,8 +12,8 @@ struct MenuBarView: View {
             HStack {
                 Text("Cleaner").font(.headline)
                 Spacer()
-                Button { open(.smartCare) } label: { Image(systemName: "macwindow") }.buttonStyle(.borderless).help("Open Cleaner")
-                Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }.buttonStyle(.borderless).help("Quit Cleaner")
+                Button { open(.smartCare) } label: { Label("Open Cleaner", systemImage: "macwindow").labelStyle(.iconOnly) }.buttonStyle(.borderless).help("Open Cleaner")
+                Button { NSApp.terminate(nil) } label: { Label("Quit Cleaner", systemImage: "power").labelStyle(.iconOnly) }.buttonStyle(.borderless).help("Quit Cleaner")
             }
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
                 GridRow {

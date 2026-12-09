@@ -30,7 +30,7 @@ The Xcode project is generated from `project.yml` and is not committed. Edit `pr
 1. Add an entry to a file in `Sources/CleanerKit/Rules/junk/` (or `browsers/`). The format is in `docs/features/README.md` §S3 and `Rules/schema.json`.
 2. Choose the safety level honestly. `safe` is for data that the app regenerates without anyone noticing. Anything else is `review`. Anything the user could regret is `expert`.
 3. Set `requiresAppClosed` when the app must not be running.
-4. Run `make rules` and check the result with `cleaner junk --dry-run`.
+4. Run `make rules` and `python3 scripts/validate_rules.py` (needs `pip install pyyaml jsonschema`), then check the result with `cleaner junk --dry-run`.
 
 You can test rules locally without rebuilding: put YAML files in `~/Library/Application Support/Cleaner/Rules/junk/`.
 

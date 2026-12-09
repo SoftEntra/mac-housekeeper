@@ -19,7 +19,7 @@ struct LoginItemsView: View {
                          subtitle: "\(items.filter { !$0.isDisabled && $0.kind != .helper }.count) items start automatically. Disabling is reversible.") {
                 Toggle("Only issues", isOn: $showOnlyIssues)
                 Button("Login Items Settings") { Permissions.open(.loginItems) }
-                Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }.help("Refresh")
+                Button { Task { await load() } } label: { Label("Refresh", systemImage: "arrow.clockwise").labelStyle(.iconOnly) }.help("Refresh")
             }
             if state.helperStatus != .enabled {
                 NoticeBanner(symbol: "person.badge.key", text: "Managing system-wide daemons needs the admin helper.",
@@ -63,7 +63,7 @@ struct LoginItemsView: View {
                                 .toggleStyle(.switch).labelsHidden().controlSize(.small)
                                 .disabled(item.requiresRoot && state.helperStatus != .enabled && item.kind == .daemon)
                             }
-                            Button { removing = item } label: { Image(systemName: "trash") }
+                            Button { removing = item } label: { Label("Remove \(item.displayName)", systemImage: "trash").labelStyle(.iconOnly) }
                                 .buttonStyle(.borderless).help("Remove")
                         }
                     }.width(90)
