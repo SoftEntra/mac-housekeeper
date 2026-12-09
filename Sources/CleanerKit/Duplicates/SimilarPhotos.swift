@@ -1,0 +1,187 @@
+import Foundation
+import Vision
+import ImageIO
+import Photos
+import CoreImage
+import AppKit
+
+/// A photo in a folder or the Photos library.
+public struct PhotoRef: Identifiable, Sendable, Hashable {
+    public enum Source: Sendable, Hashable { case file(URL), library(localIdentifier: String) }
+    public let id: String
+    public let source: Source
+    public let date: Date?
+    public let pixelWidth: Int
+    public let pixelHeight: Int
+    public let isScreenshot: Bool
+    public var sharpness: Float = 0
+    public let byteSize: Int64
+
+    public var pixels: Int { pixelWidth * pixelHeight }
+}
+
+public struct SimilarGroup: Identifiable, Sendable, Hashable {
+    public let id = UUID()
+    public var photos: [PhotoRef]
+    /// The suggested photo to keep.
+    public var best: PhotoRef? {
+        photos.max { a, b in
+            if a.isScreenshot != b.isScreenshot { return a.isScreenshot }
+            if a.pixels != b.pixels { return a.pixels < b.pixels }
+            return a.sharpness < b.sharpness
+        }
+    }
+}
+
+/// Finds visually similar images using Vision feature prints (docs/features/06).
+public struct SimilarPhotosFinder: Sendable {
+    public var folders: [URL]
+    public var includePhotosLibrary: Bool
+    /// Maximum feature-print distance to be "similar" (0.3 strict … 0.8 loose).
+    public var threshold: Float
+    /// Only compare photos taken within this time window.
+    public var timeWindow: TimeInterval = 600
+
+    public init(folders: [URL], includePhotosLibrary: Bool = false, threshold: Float = 0.5) {
+        self.folders = folders; self.includePhotosLibrary = includePhotosLibrary; self.threshold = threshold
+    }
+
+    public static func requestLibraryAccess() async -> Bool {
+        let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+        return status == .authorized || status == .limited
+    }
+
+    public func scan(progress: ProgressHandler? = nil) async -> [SimilarGroup] {
+        var refs: [(PhotoRef, CGImage)] = []
+        progress?(0, "Collecting photos…")
+        for url in folders.flatMap(Self.imageFiles(in:)) {
+            if Task.isCancelled { return [] }
+            if let entry = Self.loadFile(url) { refs.append(entry) }
+        }
+        if includePhotosLibrary { refs += await Self.loadLibrary() }
+        refs.sort { ($0.0.date ?? .distantPast) < ($1.0.date ?? .distantPast) }
+
+        // Feature prints
+        var prints: [VNFeaturePrintObservation?] = []
+        for (index, entry) in refs.enumerated() {
+            if Task.isCancelled { return [] }
+            prints.append(Self.featurePrint(entry.1))
+            refs[index].0.sharpness = Self.sharpness(entry.1)
+            progress?(0.1 + 0.8 * Double(index + 1) / Double(max(refs.count, 1)), "Analyzing photos…")
+        }
+
+        // Cluster within time windows (union-find).
+        var parent = Array(0..<refs.count)
+        func find(_ i: Int) -> Int { var i = i; while parent[i] != i { parent[i] = parent[parent[i]]; i = parent[i] }; return i }
+        for i in 0..<refs.count {
+            guard let pi = prints[i] else { continue }
+            var j = i + 1
+            while j < refs.count {
+                if let di = refs[i].0.date, let dj = refs[j].0.date, dj.timeIntervalSince(di) > timeWindow { break }
+                if refs[i].0.date == nil && j - i > 50 { break }
+                if let pj = prints[j] {
+                    var distance: Float = .infinity
+                    if (try? pi.computeDistance(&distance, to: pj)) != nil, distance <= threshold {
+                        parent[find(j)] = find(i)
+                    }
+                }
+                j += 1
+            }
+        }
+        var clusters: [Int: [PhotoRef]] = [:]
+        for i in 0..<refs.count { clusters[find(i), default: []].append(refs[i].0) }
+        progress?(1, "Done")
+        return clusters.values.filter { $0.count > 1 }.map { SimilarGroup(photos: $0) }
+            .sorted { $0.photos.count > $1.photos.count }
+    }
+
+    // MARK: Loading
+
+    static func imageFiles(in folder: URL) -> [URL] {
+        let exts: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "dng", "cr2", "nef", "arw"]
+        guard let e = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil,
+                                                     options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return [] }
+        return e.compactMap { $0 as? URL }.filter { exts.contains($0.pathExtension.lowercased()) }
+    }
+
+    static func loadFile(_ url: URL) -> (PhotoRef, CGImage)? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: 360,
+                                        kCGImageSourceCreateThumbnailWithTransform: true]
+        guard let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        var date: Date?
+        if let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any],
+           let original = exif[kCGImagePropertyExifDateTimeOriginal] as? String {
+            let f = DateFormatter(); f.dateFormat = "yyyy:MM:dd HH:mm:ss"
+            date = f.date(from: original)
+        }
+        date = date ?? (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate
+        let name = url.lastPathComponent.lowercased()
+        let ref = PhotoRef(id: url.path, source: .file(url), date: date,
+                           pixelWidth: props[kCGImagePropertyPixelWidth] as? Int ?? thumb.width,
+                           pixelHeight: props[kCGImagePropertyPixelHeight] as? Int ?? thumb.height,
+                           isScreenshot: name.hasPrefix("screenshot") || name.hasPrefix("screen shot"),
+                           byteSize: FileSizer.allocatedSize(of: url))
+        return (ref, thumb)
+    }
+
+    static func loadLibrary() async -> [(PhotoRef, CGImage)] {
+        let options = PHFetchOptions()
+        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+        options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+        let assets = PHAsset.fetchAssets(with: options)
+        var results: [(PhotoRef, CGImage)] = []
+        let manager = PHImageManager.default()
+        let requestOptions = PHImageRequestOptions()
+        requestOptions.isSynchronous = true
+        requestOptions.deliveryMode = .fastFormat
+        requestOptions.isNetworkAccessAllowed = false
+        assets.enumerateObjects { asset, _, _ in
+            var image: CGImage?
+            manager.requestImage(for: asset, targetSize: CGSize(width: 360, height: 360), contentMode: .aspectFit,
+                                 options: requestOptions) { nsImage, _ in
+                image = nsImage?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            }
+            guard let image else { return }
+            let ref = PhotoRef(id: asset.localIdentifier, source: .library(localIdentifier: asset.localIdentifier),
+                               date: asset.creationDate, pixelWidth: asset.pixelWidth, pixelHeight: asset.pixelHeight,
+                               isScreenshot: asset.mediaSubtypes.contains(.photoScreenshot), byteSize: 0)
+            results.append((ref, image))
+        }
+        return results
+    }
+
+    // MARK: Analysis
+
+    static func featurePrint(_ image: CGImage) -> VNFeaturePrintObservation? {
+        let request = VNGenerateImageFeaturePrintRequest()
+        let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        try? handler.perform([request])
+        return request.results?.first
+    }
+
+    /// Variance of a Laplacian-like edge response (higher = sharper).
+    static func sharpness(_ image: CGImage) -> Float {
+        let ci = CIImage(cgImage: image)
+        guard let edges = CIFilter(name: "CIEdges", parameters: [kCIInputImageKey: ci, "inputIntensity": 1.0])?.outputImage,
+              let avg = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: edges,
+                                                                    kCIInputExtentKey: CIVector(cgRect: ci.extent)])?.outputImage else { return 0 }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        CIContext(options: [.workingColorSpace: NSNull()]).render(avg, toBitmap: &pixel, rowBytes: 4,
+                                                                   bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                                                                   format: .RGBA8, colorSpace: nil)
+        return Float(pixel[0]) + Float(pixel[1]) + Float(pixel[2])
+    }
+
+    // MARK: Deletion
+
+    /// Deletes Photos-library assets (they go to "Recently Deleted" after the system confirmation).
+    public static func deleteLibraryAssets(_ identifiers: [String]) async throws {
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetChangeRequest.deleteAssets(assets)
+        }
+    }
+}
