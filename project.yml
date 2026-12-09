@@ -1,0 +1,101 @@
+# Generate the Xcode project with:  xcodegen generate
+name: Cleaner
+options:
+  bundleIdPrefix: app.cleaner
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.4.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    # Set your team to sign for distribution. "-" signs ad-hoc for local development.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    ENABLE_HARDENED_RUNTIME: YES
+    DEAD_CODE_STRIPPING: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+packages:
+  CleanerPackage:
+    path: .
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.6.0"
+targets:
+  Cleaner:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/Sources
+      - path: App/Resources/Localizable.xcstrings
+      - path: App/Resources/LaunchDaemons
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchDaemons
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.cleaner.Cleaner
+        PRODUCT_NAME: Cleaner
+        INFOPLIST_FILE: App/Support/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/Support/Cleaner.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+    dependencies:
+      - package: CleanerPackage
+        product: CleanerKit
+      - package: Sparkle
+      - target: CleanerHelper
+        embed: true
+        copy:
+          destination: executables
+      - target: CleanerAgent
+        embed: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Library/LoginItems
+
+  CleanerHelper:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/CleanerHelper
+    settings:
+      base:
+        PRODUCT_NAME: CleanerHelper
+        PRODUCT_BUNDLE_IDENTIFIER: app.cleaner.Cleaner.Helper
+        SKIP_INSTALL: YES
+        OTHER_LDFLAGS: "$(inherited) -sectcreate __TEXT __info_plist App/Support/Helper-Info.plist"
+    dependencies:
+      - package: CleanerPackage
+        product: CleanerHelperProtocol
+
+  CleanerAgent:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/CleanerAgent
+    settings:
+      base:
+        PRODUCT_NAME: CleanerAgent
+        PRODUCT_BUNDLE_IDENTIFIER: app.cleaner.Cleaner.Agent
+        INFOPLIST_FILE: App/Support/Agent-Info.plist
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks"
+    dependencies:
+      - package: CleanerPackage
+        product: CleanerKit
+
+schemes:
+  Cleaner:
+    build:
+      targets:
+        Cleaner: all
+    run:
+      config: Debug
+    archive:
+      config: Release

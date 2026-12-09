@@ -1,0 +1,20 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build package (CleanerKit, CLI, helper, agent)
+        run: swift build -c release
+      - name: Validate rules
+        run: .build/release/cleaner rules
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build app
+        run: |
+          xcodegen generate
+          xcodebuild -project Cleaner.xcodeproj -scheme Cleaner -configuration Release \
+            -derivedDataPath .build/xcode CODE_SIGN_IDENTITY=- build

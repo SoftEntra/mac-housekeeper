@@ -1,0 +1,44 @@
+import Foundation
+
+/// A file or folder found by a scanner, with its on-disk (allocated) size.
+public struct FileItem: Identifiable, Hashable, Sendable, Codable {
+    public var id: String { url.path }
+    public let url: URL
+    public let size: Int64
+    public let modified: Date?
+    public let accessed: Date?
+    public let isDirectory: Bool
+
+    public init(url: URL, size: Int64, modified: Date? = nil, accessed: Date? = nil, isDirectory: Bool = false) {
+        self.url = url
+        self.size = size
+        self.modified = modified
+        self.accessed = accessed
+        self.isDirectory = isDirectory
+    }
+
+    public var path: String { url.path }
+    public var name: String { url.lastPathComponent }
+
+    /// Builds an item by reading metadata and measuring the allocated size.
+    public static func make(_ url: URL) -> FileItem? {
+        guard let values = try? url.resourceValues(forKeys: [
+            .isDirectoryKey, .contentModificationDateKey, .contentAccessDateKey, .isSymbolicLinkKey,
+        ]) else { return nil }
+        let isDir = (values.isDirectory ?? false) && !(values.isSymbolicLink ?? false)
+        let size = FileSizer.allocatedSize(of: url)
+        return FileItem(url: url, size: size, modified: values.contentModificationDate,
+                        accessed: values.contentAccessDate, isDirectory: isDir)
+    }
+}
+
+public extension Collection where Element == FileItem {
+    var totalSize: Int64 { reduce(0) { $0 + $1.size } }
+}
+
+/// Human-readable byte formatting (allocated sizes, base 10 like Finder).
+public enum ByteFormat {
+    public static func string(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+}
