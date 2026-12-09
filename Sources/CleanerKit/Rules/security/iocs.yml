@@ -1,0 +1,27 @@
+# Open indicator-of-compromise rules for the Security Audit.
+# Only add entries with a public, citable source (link it in `note`). Patterns use shell wildcards.
+# Fields: bundleIDs, teamIDs, sha256, pathPatterns, launchLabelPatterns, extensionIDs, shellPatterns.
+launchLabelPatterns:
+  - name: Genieo adware
+    value: "com.genieo.*"
+    note: "Adware launch item documented in Apple's adware removal guidance."
+  - name: VSearch adware
+    value: "com.vsearch.*"
+    note: "Adware launch item documented in Apple's adware removal guidance."
+  - name: Conduit adware
+    value: "com.conduit.*"
+    note: "Adware launch item documented in Apple's adware removal guidance."
+bundleIDs:
+  - name: Genieo adware
+    value: "com.genieo.*"
+  - name: VSearch adware
+    value: "com.vsearch.*"
+pathPatterns:
+  - name: Genieo adware
+    value: "*/Library/Application Support/Genieo*"
+  - name: VSearch adware
+    value: "/Library/PrivilegedHelperTools/Jama*"
+teamIDs: []
+sha256: []
+extensionIDs: []
+shellPatterns: []
