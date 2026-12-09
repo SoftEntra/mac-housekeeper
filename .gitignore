@@ -8,3 +8,4 @@ xcuserdata/
 dist/
 *.dmg
 *.zip
+Config/Signing.local.xcconfig

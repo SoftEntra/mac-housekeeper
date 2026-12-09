@@ -56,6 +56,21 @@ public final class HelperClient: Sendable {
         return (proxy, connection)
     }
 
+    /// Protocol version reported by the running helper, or nil when it does not answer.
+    public func ping() async -> Int? {
+        guard isInstalled else { return nil }
+        return await withCheckedContinuation { continuation in
+            let once = ResumeOnce()
+            guard let (proxy, connection) = proxy(onError: { _ in
+                if once.claim() { continuation.resume(returning: nil) }
+            }) else { continuation.resume(returning: nil); return }
+            proxy.version { version in
+                connection.invalidate()
+                if once.claim() { continuation.resume(returning: version) }
+            }
+        }
+    }
+
     /// Returns the paths that could not be removed.
     public func removeItems(_ paths: [String], permanently: Bool) async -> [String] {
         guard !paths.isEmpty else { return [] }

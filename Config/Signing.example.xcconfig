@@ -1,0 +1,4 @@
+// Copy to Signing.local.xcconfig and fill in. This file is git-ignored.
+DEVELOPMENT_TEAM = YOURTEAMID
+// "Apple Development" for local testing; "Developer ID Application" for releases.
+CODE_SIGN_IDENTITY = Apple Development

@@ -16,6 +16,8 @@ struct SettingsView: View {
 private struct GeneralSettings: View {
     @Environment(AppState.self) private var state
     @AppStorage("menuBarEnabled") private var menuBarEnabled = true
+    @State private var helperVersion: Int?
+    @State private var pinged = false
 
     var body: some View {
         @Bindable var state = state
@@ -30,6 +32,10 @@ private struct GeneralSettings: View {
                 LabeledContent("Admin helper") {
                     HStack {
                         Text(state.helperStatus.title)
+                        if state.helperStatus == .enabled && pinged {
+                            Text(helperVersion.map { "· responding (v\($0))" } ?? "· not responding")
+                                .foregroundStyle(helperVersion == nil ? .red : .green)
+                        }
                         if state.helperStatus == .enabled {
                             Button("Uninstall") { Task { try? await HelperClient.shared.uninstall(); state.refreshEnvironment() } }
                         } else {
@@ -48,6 +54,10 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+        .task(id: state.helperStatus) {
+            helperVersion = await HelperClient.shared.ping()
+            pinged = true
+        }
     }
 }
 
