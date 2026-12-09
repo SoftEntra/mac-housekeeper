@@ -180,9 +180,12 @@ private struct CheckCard: View {
             Text(result.title).font(.headline)
             Text(result.headline).font(.title3.weight(.semibold))
                 .foregroundStyle(result.recommendations.contains { $0.severity >= .warning } ? .orange : .primary)
-            if let error = result.error { Text(error).font(.caption).foregroundStyle(.red) }
-            else { Text(result.recommendations.isEmpty ? "No action needed" : "\(result.recommendations.count) suggestion(s)")
-                .font(.caption).foregroundStyle(.secondary) }
+            if let error = result.error {
+                Text(error).font(.caption).foregroundStyle(.red)
+            } else {
+                Text(result.recommendations.isEmpty ? "No action needed" : "\(result.recommendations.count) suggestion(s)")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
         .padding(14)

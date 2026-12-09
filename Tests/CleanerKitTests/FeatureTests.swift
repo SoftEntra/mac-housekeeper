@@ -232,7 +232,7 @@ struct LiveParsingTests {
         let out = try Shell.runSync("pluginkit", ["-mAvvv"], timeout: 30)
         let entries = PluginKit.parse(out.output)
         let headerCount = out.output.components(separatedBy: "\n").filter { $0.hasSuffix(")") && !$0.hasPrefix("\t") }.count
-        #expect(entries.count > 0)
+        #expect(!entries.isEmpty)
         #expect(entries.count >= headerCount * 9 / 10, "parsed \(entries.count) of \(headerCount) entries")
         #expect(entries.contains { $0.path != nil })
     }
@@ -247,5 +247,33 @@ struct CloudTests {
     ])
     func names(_ folder: String, _ expected: String) {
         #expect(CloudCleanup.providerName(folder) == expected)
+    }
+}
+
+@Suite("Smart Care")
+struct SmartCareTests {
+    struct FakeCheck: HealthCheck {
+        let id: String
+        let title = "Fake"
+        let delay: Duration
+        func run(progress: @escaping ProgressHandler) async -> CheckResult {
+            try? await Task.sleep(for: delay)
+            return CheckResult(checkID: id, title: title, headline: "finished", reclaimableBytes: 42)
+        }
+    }
+
+    @Test("A slow check times out without blocking the others")
+    func timeout() async {
+        let coordinator = SmartCareCoordinator(checks: [FakeCheck(id: "fast", delay: .milliseconds(10)),
+                                                        FakeCheck(id: "slow", delay: .seconds(5))],
+                                               perCheckTimeout: .milliseconds(300))
+        let start = ContinuousClock.now
+        let results = await coordinator.scan()
+        #expect(ContinuousClock.now - start < .seconds(2))
+        #expect(results.map(\.checkID) == ["fast", "slow"])
+        #expect(results[0].headline == "finished")
+        #expect(results[0].reclaimableBytes == 42)
+        #expect(results[1].headline == "Timed out")
+        #expect(results[1].error != nil)
     }
 }

@@ -28,7 +28,7 @@ final class SecurityModel {
                 findings.removeAll { $0.id == finding.id }
                 state.show("Moved to quarantine. You can restore it with Undo.")
             } else {
-                state.show(report.failures.first!.reason)
+                state.show(report.failures.first?.reason ?? "Something went wrong.")
             }
             state.refreshEnvironment()
         }

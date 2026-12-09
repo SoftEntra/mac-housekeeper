@@ -55,7 +55,7 @@ public struct SmartCareCoordinator: Sendable {
                 try? await Task.sleep(for: timeout)
                 return nil
             }
-            let first = await group.next() ?? nil
+            let first = await group.next().flatMap { $0 }   // next() is CheckResult?? — flatten it
             group.cancelAll()
             return first ?? CheckResult(checkID: id, title: title, headline: "Timed out", error: "The check took too long.")
         }

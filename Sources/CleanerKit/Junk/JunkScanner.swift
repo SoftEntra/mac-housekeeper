@@ -54,8 +54,7 @@ public struct JunkScanner: Sendable {
     public static func defaultSelection(_ results: [RuleScanResult]) -> Set<String> {
         var selected = Set<String>()
         for result in results where result.rule.safety == .safe && result.blockedReason == nil {
-            if result.rule.action == .command { selected.insert(result.rule.id) }
-            else { result.items.forEach { selected.insert($0.id) } }
+            if result.rule.action == .command { selected.insert(result.rule.id) } else { result.items.forEach { selected.insert($0.id) } }
         }
         return selected
     }

@@ -63,8 +63,7 @@ public enum AppInventory {
         guard let contents = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return [] }
         var result: [URL] = []
         for url in contents {
-            if url.pathExtension == "app" { result.append(url) }
-            else if url.hasDirectoryPath || (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
+            if url.pathExtension == "app" { result.append(url) } else if url.hasDirectoryPath || (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
                     url.lastPathComponent != "Utilities", folder.path == "/Applications" {
                 // One level of sub-folders (e.g. /Applications/Microsoft Office/…)
                 let nested = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
@@ -82,11 +81,17 @@ public enum AppInventory {
             ?? url.deletingPathExtension().lastPathComponent
         let teamID = CodeSignature.teamID(of: url)
         let source: AppInfo.Source
-        if bundleID.hasPrefix("com.apple.") && teamID == nil { source = .apple }
-        else if FileManager.default.fileExists(atPath: url.appendingPathComponent("Contents/_MASReceipt/receipt").path) { source = .appStore }
-        else if casks[url.lastPathComponent] != nil { source = .homebrew }
-        else if url.path.hasPrefix("/Applications/Setapp/") { source = .setapp }
-        else { source = .direct }
+        if bundleID.hasPrefix("com.apple.") && teamID == nil {
+            source = .apple
+        } else if FileManager.default.fileExists(atPath: url.appendingPathComponent("Contents/_MASReceipt/receipt").path) {
+            source = .appStore
+        } else if casks[url.lastPathComponent] != nil {
+            source = .homebrew
+        } else if url.path.hasPrefix("/Applications/Setapp/") {
+            source = .setapp
+        } else {
+            source = .direct
+        }
 
         var feed: URL?
         if let feedString = info["SUFeedURL"] as? String { feed = URL(string: feedString) }

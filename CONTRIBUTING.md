@@ -45,6 +45,9 @@ You can test rules locally without rebuilding: put YAML files in `~/Library/Appl
 
 ## Style
 
+Run `swiftlint lint --strict` before opening a PR (CI enforces it). Review `swiftlint --fix` changes before committing: its autocorrect can change behaviour (see the notes in `.swiftlint.yml`).
+
+
 Swift 6 with strict concurrency, 4-space indentation, and clear names over comments. UI text should be short and honest: don't claim speed boosts.
 
 ## License

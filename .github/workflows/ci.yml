@@ -7,6 +7,10 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Lint
+        run: |
+          brew install swiftlint
+          swiftlint lint --strict
       - name: Build package (CleanerKit, CLI, helper, agent)
         run: swift build -c release
       - name: Unit tests

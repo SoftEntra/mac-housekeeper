@@ -272,8 +272,7 @@ struct UninstallerView: View {
                             ForEach(files) { file in
                                 HStack {
                                     TriStateToggle(state: model.relatedSelection.contains(file.id)) {
-                                        if model.relatedSelection.contains(file.id) { model.relatedSelection.remove(file.id) }
-                                        else { model.relatedSelection.insert(file.id) }
+                                        if model.relatedSelection.contains(file.id) { model.relatedSelection.remove(file.id) } else { model.relatedSelection.insert(file.id) }
                                     }
                                     FileRow(url: file.item.url, size: file.item.size)
                                     if file.confidence == .weak {

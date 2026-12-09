@@ -89,7 +89,7 @@ public struct UpdateChecker: Sendable {
     // MARK: Sources
 
     func checkAppStore(_ app: AppInfo) async -> AppUpdate? {
-        var components = URLComponents(string: "https://itunes.apple.com/lookup")!
+        guard var components = URLComponents(string: "https://itunes.apple.com/lookup") else { return nil }
         components.queryItems = [URLQueryItem(name: "bundleId", value: app.bundleID), URLQueryItem(name: "entity", value: "desktopSoftware")]
         guard let url = components.url, let (data, _) = try? await session.data(from: url),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

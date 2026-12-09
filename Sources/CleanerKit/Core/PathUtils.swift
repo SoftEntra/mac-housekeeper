@@ -15,8 +15,7 @@ public enum PathUtils {
     /// Expands `~` and `$UID` placeholders.
     public static func expand(_ pattern: String) -> String {
         var result = pattern
-        if result == "~" { result = home.path }
-        else if result.hasPrefix("~/") { result = home.path + result.dropFirst(1) }
+        if result == "~" { result = home.path } else if result.hasPrefix("~/") { result = home.path + result.dropFirst(1) }
         result = result.replacingOccurrences(of: "$UID", with: String(getuid()))
         return result
     }

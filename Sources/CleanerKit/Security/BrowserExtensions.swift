@@ -27,7 +27,7 @@ public enum BrowserExtensions {
             let dir = profile.directory.appendingPathComponent("Extensions")
             for id in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where id.count == 32 {
                 let extDir = dir.appendingPathComponent(id)
-                guard let version = (try? FileManager.default.contentsOfDirectory(atPath: extDir.path))?.sorted().last,
+                guard let version = (try? FileManager.default.contentsOfDirectory(atPath: extDir.path))?.max(),
                       let data = try? Data(contentsOf: extDir.appendingPathComponent(version).appendingPathComponent("manifest.json")),
                       let manifest = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
                 var name = manifest["name"] as? String ?? id

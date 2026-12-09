@@ -135,9 +135,9 @@ public struct SecurityAuditor: Sendable {
             }
             let isHomebrew = item.programPath.map { $0.hasPrefix("/opt/homebrew/") || $0.hasPrefix("/usr/local/Cellar/") || $0.hasPrefix("/usr/local/opt/") } ?? false
             switch item.signature {
-            case .unsigned?, .invalid?:
+            case let status? where status == .unsigned || status == .invalid:
                 f.append(SecurityFinding(category: .persistence, severity: isHomebrew ? .notice : .warning,
-                                         title: "\(item.displayName) is \(item.signature!.rawValue.lowercased())",
+                                         title: "\(item.displayName) is \(status.rawValue.lowercased())",
                                          detail: isHomebrew ? "Homebrew service running \(item.programPath ?? "") (Homebrew builds are not signed by a developer)."
                                                             : "\(item.kind.rawValue) runs \(item.programPath ?? "an unknown program") without a valid signature.",
                                          path: path, isRemediable: true))

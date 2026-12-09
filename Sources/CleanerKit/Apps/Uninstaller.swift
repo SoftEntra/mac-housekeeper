@@ -81,6 +81,8 @@ public enum LeftoversScanner {
 
         var results: [RelatedFile] = []
         let fm = FileManager.default
+        // Constant, known-valid pattern.
+        // swiftlint:disable:next force_try
         let bundleIDPattern = try! NSRegularExpression(pattern: #"^(?:group\.|[a-z0-9]{10}\.)?((?:[a-z0-9-]+\.){2,}[a-z0-9-]+)"#)
 
         for location in RelatedFilesFinder.locations where location.kind != .receipts {

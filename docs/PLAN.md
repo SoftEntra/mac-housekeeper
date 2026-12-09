@@ -99,7 +99,7 @@ Durations assume 1–2 part-time maintainers and are indicative only.
 - [x] CI: build package + app and validate rules on GitHub Actions
 - [x] CI: unit tests (`swift test`)
 - [x] CI: JSON-Schema validation of rules (`scripts/validate_rules.py`)
-- [ ] CI: SwiftLint
+- [x] CI: SwiftLint (`swiftlint lint --strict`, config in `.swiftlint.yml`)
 
 ### Phase 1: v0.1 "Useful on day one" (≈4–5 weeks) · P0
 - [x] [01 System Junk](features/01-system-junk.md): ≥ 40 rules including developer junk

@@ -23,7 +23,7 @@ struct ModuleIntro: View {
     let detail: String
     var bullets: [String] = []
     var buttonTitle = "Scan"
-    var extra: AnyView? = nil
+    var extra: AnyView?
     let action: () -> Void
 
     var body: some View {
@@ -181,7 +181,7 @@ extension ModuleHeader where Trailing == EmptyView {
 struct FileRow: View {
     let url: URL
     let size: Int64
-    var subtitle: String? = nil
+    var subtitle: String?
     var showPath = true
     var thumbnail = false
 

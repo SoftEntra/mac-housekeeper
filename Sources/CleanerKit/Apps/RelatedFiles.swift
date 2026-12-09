@@ -39,8 +39,11 @@ public struct AppIdentifiers: Sendable, Hashable {
         for sub in embedded {
             let dir = app.url.appendingPathComponent(sub)
             for child in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] {
-                if let id = Bundle(url: child)?.bundleIdentifier, !id.hasPrefix("com.apple.") { ids.insert(id.lowercased()) }
-                else if sub == "Contents/Library/LaunchServices" { ids.insert(child.lastPathComponent.lowercased()) }
+                if let id = Bundle(url: child)?.bundleIdentifier, !id.hasPrefix("com.apple.") {
+                    ids.insert(id.lowercased())
+                } else if sub == "Contents/Library/LaunchServices" {
+                    ids.insert(child.lastPathComponent.lowercased())
+                }
             }
         }
         if let privileged = Bundle(url: app.url)?.infoDictionary?["SMPrivilegedExecutables"] as? [String: Any] {

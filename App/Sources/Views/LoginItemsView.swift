@@ -31,8 +31,11 @@ struct LoginItemsView: View {
                 Table(visible, selection: $selection) {
                     TableColumn("Name") { item in
                         HStack {
-                            if let app = item.ownerApp { Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 18, height: 18) }
-                            else { Image(systemName: "gearshape").frame(width: 18) }
+                            if let app = item.ownerApp {
+                                Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 18, height: 18)
+                            } else {
+                                Image(systemName: "gearshape").frame(width: 18)
+                            }
                             VStack(alignment: .leading) {
                                 Text(item.displayName).lineLimit(1)
                                 Text(item.label).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -45,10 +48,15 @@ struct LoginItemsView: View {
                             .foregroundStyle(item.signature?.isTrusted == false ? .orange : .secondary)
                     }.width(100)
                     TableColumn("Status") { item in
-                        if item.isOrphan { Text("Broken").foregroundStyle(.red) }
-                        else if item.isDisabled { Text("Disabled").foregroundStyle(.secondary) }
-                        else if item.isLoaded { Text("Running").foregroundStyle(.green) }
-                        else { Text("Enabled") }
+                        if item.isOrphan {
+                            Text("Broken").foregroundStyle(.red)
+                        } else if item.isDisabled {
+                            Text("Disabled").foregroundStyle(.secondary)
+                        } else if item.isLoaded {
+                            Text("Running").foregroundStyle(.green)
+                        } else {
+                            Text("Enabled")
+                        }
                     }.width(80)
                     TableColumn("") { item in
                         HStack {
@@ -84,7 +92,7 @@ struct LoginItemsView: View {
                 Task {
                     let report = await LaunchItemsScanner.remove(item)
                     state.finished(report, module: .loginItems, summary: "Removed \(item.displayName)")
-                    state.show(report.failures.isEmpty ? "Removed \(item.displayName)" : report.failures.first!.reason)
+                    state.show(report.failures.isEmpty ? "Removed \(item.displayName)" : report.failures.first?.reason ?? "Something went wrong.")
                     await load()
                 }
             }

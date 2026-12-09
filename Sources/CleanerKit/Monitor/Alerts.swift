@@ -26,8 +26,9 @@ public actor AlertEvaluator {
                                 body: "Only \(ByteFormat.string(s.diskAvailable)) free. Open Cleaner to free up space."))
         }
         if s.memoryPressure == .critical {
-            pressureSince = pressureSince ?? now
-            if now.timeIntervalSince(pressureSince!) > 120 {
+            let since = pressureSince ?? now
+            pressureSince = since
+            if now.timeIntervalSince(since) > 120 {
                 let top = s.topMemory.first.map { " \($0.name) uses \(ByteFormat.string(Int64($0.memoryBytes)))." } ?? ""
                 alerts.append(Alert(id: "memory", title: "Memory pressure is critical", body: "Consider quitting unused apps.\(top)"))
             }
@@ -35,8 +36,9 @@ public actor AlertEvaluator {
 
         let hot = s.topCPU.filter { $0.cpuPercent > 90 }
         for p in hot {
-            hotProcessSince[p.pid] = hotProcessSince[p.pid] ?? now
-            if now.timeIntervalSince(hotProcessSince[p.pid]!) > 300 {
+            let since = hotProcessSince[p.pid] ?? now
+            hotProcessSince[p.pid] = since
+            if now.timeIntervalSince(since) > 300 {
                 alerts.append(Alert(id: "cpu.\(p.name)", title: "\(p.name) is using a lot of CPU",
                                     body: "It has used over 90% CPU for more than 5 minutes."))
             }

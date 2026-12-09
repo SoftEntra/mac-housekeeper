@@ -73,7 +73,7 @@ struct ExtensionsView: View {
                 Task {
                     let report = await ExtensionsScanner.remove(item)
                     state.finished(report, module: .extensions, summary: "Removed \(item.name)")
-                    state.show(report.failures.isEmpty ? "Removed \(item.name)" : report.failures.first!.reason)
+                    state.show(report.failures.isEmpty ? "Removed \(item.name)" : report.failures.first?.reason ?? "Something went wrong.")
                     await load()
                 }
             }

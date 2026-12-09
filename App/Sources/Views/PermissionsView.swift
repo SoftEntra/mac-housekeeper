@@ -45,8 +45,7 @@ struct PermissionsView: View {
                     let app = apps[client]
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            if let app { Image(nsImage: app.icon).resizable().frame(width: 28, height: 28) }
-                            else { Image(systemName: "terminal").frame(width: 28) }
+                            if let app { Image(nsImage: app.icon).resizable().frame(width: 28, height: 28) } else { Image(systemName: "terminal").frame(width: 28) }
                             VStack(alignment: .leading) {
                                 Text(app?.name ?? (client as NSString).lastPathComponent)
                                 Text(app?.lastUsed.map { "Last opened \($0.relative)" } ?? client).font(.caption).foregroundStyle(.secondary)

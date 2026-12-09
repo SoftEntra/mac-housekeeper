@@ -8,7 +8,7 @@ struct CleanerCommand: AsyncParsableCommand {
         commandName: "cleaner",
         abstract: "Free, open-source Mac cleaner. Scans are read-only; cleaning moves items to the Trash.",
         version: "0.4.0",
-        subcommands: [Junk.self, Uninstall.self, Apps.self, Du.self, Large.self, Dupes.self, Care.self, Privacy.self,
+        subcommands: [Junk.self, Uninstall.self, Apps.self, DiskUsage.self, Large.self, Dupes.self, Care.self, Privacy.self,
                       LoginItems.self, Maintenance.self, Updates.self, Security.self, Cloud.self, Extensions.self,
                       Monitor.self, Undo.self, Rules.self]
     )
@@ -25,6 +25,11 @@ struct CleanOptions: ParsableArguments {
 }
 
 // MARK: Helpers
+
+extension String {
+    /// Left-aligns text in a fixed-width column.
+    func padded(_ width: Int) -> String { padding(toLength: max(width, count), withPad: " ", startingAt: 0) }
+}
 
 func printJSON(_ value: Any) {
     if let data = try? JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys]) {
@@ -127,7 +132,7 @@ struct Apps: AsyncParsableCommand {
             if output.json {
                 printJSON(files.map { ["path": $0.item.path, "bytes": $0.item.size, "kind": $0.kind.rawValue, "strong": $0.confidence == .strong] })
             } else {
-                files.forEach { print("\(ByteFormat.string($0.item.size).padding(toLength: 10, withPad: " ", startingAt: 0)) \($0.item.path)") }
+                files.forEach { print("\(ByteFormat.string($0.item.size).padded(10)) \($0.item.path)") }
             }
             return
         }
@@ -138,7 +143,7 @@ struct Apps: AsyncParsableCommand {
                                   "lastUsed": $0.lastUsed.map { ISO8601DateFormatter().string(from: $0) } as Any] })
         } else {
             for app in list {
-                print("\(app.name.padding(toLength: 34, withPad: " ", startingAt: 0)) \(app.version.padding(toLength: 14, withPad: " ", startingAt: 0)) \(ByteFormat.string(app.bundleSize).padding(toLength: 10, withPad: " ", startingAt: 0)) \(app.source.rawValue)")
+                print("\(app.name.padded(34)) \(app.version.padded(14)) \(ByteFormat.string(app.bundleSize).padded(10)) \(app.source.rawValue)")
             }
         }
     }
@@ -170,7 +175,7 @@ struct Uninstall: AsyncParsableCommand {
                        "files": files.map { ["path": $0.item.path, "bytes": $0.item.size, "kind": $0.kind.rawValue] }])
         } else {
             print("\(info.name) \(info.version) — \(ByteFormat.string(info.bundleSize))")
-            for f in files { print("  \(f.kind.rawValue.padding(toLength: 20, withPad: " ", startingAt: 0)) \(ByteFormat.string(f.item.size).padding(toLength: 10, withPad: " ", startingAt: 0)) \(f.item.path)") }
+            for f in files { print("  \(f.kind.rawValue.padded(20)) \(ByteFormat.string(f.item.size).padded(10)) \(f.item.path)") }
         }
         guard options.clean || options.dryRun else { return }
         if options.dryRun {
@@ -185,8 +190,8 @@ struct Uninstall: AsyncParsableCommand {
 
 // MARK: Disk
 
-struct Du: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Disk usage tree (Space Lens).")
+struct DiskUsage: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "du", abstract: "Disk usage tree (Space Lens).")
     @Argument(help: "Folder or volume to analyze.") var path: String = NSHomeDirectory()
     @Option(help: "Depth to print.") var depth = 1
     @Option(help: "Entries per folder.") var top = 15
@@ -202,7 +207,7 @@ struct Du: AsyncParsableCommand {
         if output.json { printJSON(dict(root, level: 0)); return }
         func show(_ node: DiskNode, level: Int) {
             let indent = String(repeating: "  ", count: level)
-            print("\(indent)\(ByteFormat.string(node.size).padding(toLength: 10, withPad: " ", startingAt: 0)) \(node.name)\(node.isDirectory ? "/" : "")")
+            print("\(indent)\(ByteFormat.string(node.size).padded(10)) \(node.name)\(node.isDirectory ? "/" : "")")
             if level < depth { node.sortedChildren.prefix(top).forEach { show($0, level: level + 1) } }
         }
         show(root, level: 0)
@@ -224,7 +229,7 @@ struct Large: AsyncParsableCommand {
             printJSON(files.map { ["path": $0.item.path, "bytes": $0.item.size, "kind": $0.kind.rawValue,
                                    "lastOpened": $0.lastOpened.map { ISO8601DateFormatter().string(from: $0) } as Any] })
         } else {
-            files.forEach { print("\(ByteFormat.string($0.item.size).padding(toLength: 10, withPad: " ", startingAt: 0)) \($0.kind.rawValue.padding(toLength: 12, withPad: " ", startingAt: 0)) \($0.item.path)") }
+            files.forEach { print("\(ByteFormat.string($0.item.size).padded(10)) \($0.kind.rawValue.padded(12)) \($0.item.path)") }
             print("Total: \(ByteFormat.string(files.reduce(0) { $0 + $1.item.size }))")
         }
     }
@@ -293,7 +298,7 @@ struct Privacy: AsyncParsableCommand {
             let grants = AppPermissionsReader.read()
             if grants.isEmpty { print("No data. Grant Full Disk Access to your terminal to read permissions.") }
             for g in grants.sorted(by: { ($0.service.title, $0.client) < ($1.service.title, $1.client) }) {
-                print("\(g.service.title.padding(toLength: 20, withPad: " ", startingAt: 0)) \(g.allowed ? "allowed" : "denied ") \(g.client)")
+                print("\(g.service.title.padded(20)) \(g.allowed ? "allowed" : "denied ") \(g.client)")
             }
             return
         }
@@ -329,7 +334,7 @@ struct LoginItems: AsyncParsableCommand {
         } else {
             for i in items {
                 let flags = [i.isDisabled ? "disabled" : nil, i.isOrphan ? "orphan" : nil, i.signature.map(\.rawValue)].compactMap { $0 }
-                print("\(i.kind.rawValue.padding(toLength: 26, withPad: " ", startingAt: 0)) \(i.label) [\(flags.joined(separator: ", "))]")
+                print("\(i.kind.rawValue.padded(26)) \(i.label) [\(flags.joined(separator: ", "))]")
             }
         }
     }
@@ -342,7 +347,7 @@ struct Maintenance: AsyncParsableCommand {
     func run() async throws {
         guard let task else {
             for t in MaintenanceTask.all {
-                print("\(t.id.padding(toLength: 24, withPad: " ", startingAt: 0)) \(t.name)\(t.requiresHelper ? " (admin)" : "") — \(t.detail)")
+                print("\(t.id.padded(24)) \(t.name)\(t.requiresHelper ? " (admin)" : "") — \(t.detail)")
             }
             return
         }
@@ -394,7 +399,7 @@ struct Cloud: AsyncParsableCommand {
         for provider in CloudCleanup.providers() {
             let (p, files) = await CloudCleanup.scan(provider, minimumSize: 50_000_000)
             print("\(p.name): \(ByteFormat.string(p.downloadedBytes)) stored locally (\(p.downloadedItems)/\(p.totalItems) files)")
-            files.prefix(10).forEach { print("    \(ByteFormat.string($0.localSize).padding(toLength: 10, withPad: " ", startingAt: 0)) \($0.url.path)") }
+            files.prefix(10).forEach { print("    \(ByteFormat.string($0.localSize).padded(10)) \($0.url.path)") }
         }
     }
 }
@@ -466,7 +471,7 @@ struct Rules: AsyncParsableCommand {
         for folder in ["junk", "browsers"] {
             let rules = try RuleLoader.load(folder)
             count += rules.count
-            for r in rules { print("\(r.id.padding(toLength: 34, withPad: " ", startingAt: 0)) \(r.safety.rawValue.padding(toLength: 7, withPad: " ", startingAt: 0)) \(r.isApplicable ? "" : "(n/a) ")\(r.name)") }
+            for r in rules { print("\(r.id.padded(34)) \(r.safety.rawValue.padded(7)) \(r.isApplicable ? "" : "(n/a) ")\(r.name)") }
         }
         print("\(count) rules OK.")
     }

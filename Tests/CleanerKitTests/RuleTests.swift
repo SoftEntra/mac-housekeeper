@@ -14,8 +14,7 @@ struct RuleLoaderTests {
         for rule in all {
             #expect(!rule.name.isEmpty)
             #expect(!rule.description.isEmpty, "\(rule.id) needs a description")
-            if rule.action == .command { #expect(rule.command != nil, "\(rule.id) is a command rule without a command") }
-            else { #expect(!rule.targets.isEmpty, "\(rule.id) has no targets") }
+            if rule.action == .command { #expect(rule.command != nil, "\(rule.id) is a command rule without a command") } else { #expect(!rule.targets.isEmpty, "\(rule.id) has no targets") }
             for target in rule.targets {
                 #expect(target.path.hasPrefix("~") || target.path.hasPrefix("/"), "\(rule.id): path must be absolute")
             }

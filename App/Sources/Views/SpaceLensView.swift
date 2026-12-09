@@ -332,8 +332,7 @@ struct SunburstView: View {
                         path.addArc(center: center, radius: inner, startAngle: .radians(seg.end), endAngle: .radians(seg.start), clockwise: true)
                         path.closeSubpath()
                         var fill = color(seg)
-                        if model.selection.contains(seg.node) { fill = .red.opacity(0.8) }
-                        else if model.hovered === seg.node { fill = fill.opacity(0.6) }
+                        if model.selection.contains(seg.node) { fill = .red.opacity(0.8) } else if model.hovered === seg.node { fill = fill.opacity(0.6) }
                         context.fill(path, with: .color(fill))
                     }
                 }
