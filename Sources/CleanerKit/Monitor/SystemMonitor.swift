@@ -52,6 +52,8 @@ public actor SystemMonitor {
     private var previousCPU: [processor_cpu_load_info] = []
     private var previousNet: (inBytes: UInt64, outBytes: UInt64, time: Date)?
     private var previousProcCPU: [Int32: (UInt64, Date)] = [:]
+    /// Process names keyed by pid + start time (resolving paths is the most expensive part of a sample).
+    private var nameCache: [String: String] = [:]
     private static let timebase: mach_timebase_info_data_t = {
         var info = mach_timebase_info_data_t(); mach_timebase_info(&info); return info
     }()
@@ -168,6 +170,7 @@ public actor SystemMonitor {
         let now = Date()
         var usages: [SystemSnapshot.ProcessUsage] = []
         var newPrev: [Int32: (UInt64, Date)] = [:]
+        var nameKeys: [Int32: String] = [:]
         let tb = Self.timebase
         for pid in pids.prefix(Int(actual)) where pid > 0 {
             var info = rusage_info_v4()
@@ -182,11 +185,22 @@ public actor SystemMonitor {
                 let dt = now.timeIntervalSince(prevTime)
                 if dt > 0 { cpu = Double(cpuNanos - prevNanos) / 1e9 / dt * 100 }
             }
-            usages.append(.init(pid: pid, name: Self.processName(pid), cpuPercent: cpu, memoryBytes: info.ri_phys_footprint))
+            usages.append(.init(pid: pid, name: "", cpuPercent: cpu, memoryBytes: info.ri_phys_footprint))
+            nameKeys[pid] = "\(pid)-\(info.ri_proc_start_abstime)"
         }
         previousProcCPU = newPrev
-        let topCPU = Array(usages.sorted { $0.cpuPercent > $1.cpuPercent }.prefix(5))
-        let topMem = Array(usages.sorted { $0.memoryBytes > $1.memoryBytes }.prefix(5))
+        // Only the processes that are shown need a name.
+        func named(_ list: [SystemSnapshot.ProcessUsage]) -> [SystemSnapshot.ProcessUsage] {
+            list.map { p in
+                let key = nameKeys[p.pid] ?? "\(p.pid)"
+                let name = nameCache[key] ?? Self.processName(p.pid)
+                nameCache[key] = name
+                return .init(pid: p.pid, name: name, cpuPercent: p.cpuPercent, memoryBytes: p.memoryBytes)
+            }
+        }
+        if nameCache.count > 2000 { nameCache.removeAll() }
+        let topCPU = named(Array(usages.sorted { $0.cpuPercent > $1.cpuPercent }.prefix(5)))
+        let topMem = named(Array(usages.sorted { $0.memoryBytes > $1.memoryBytes }.prefix(5)))
         return (topCPU, topMem)
     }
 

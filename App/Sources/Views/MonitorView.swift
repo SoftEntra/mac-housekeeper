@@ -16,6 +16,7 @@ final class MonitorModel {
     private var observers = 0
     private let alerts = AlertEvaluator()
     private var lastAlertCheck = Date.distantPast
+    private var lastDeviceRefresh = Date.distantPast
 
     func start() {
         observers += 1
@@ -37,7 +38,11 @@ final class MonitorModel {
             snapshot = s
             cpuHistory.append(s.cpuTotal)
             if cpuHistory.count > 60 { cpuHistory.removeFirst(cpuHistory.count - 60) }
-            devices = DevicesMonitor.devices()
+            // Devices change rarely; refresh them every 10 seconds instead of every tick.
+            if Date().timeIntervalSince(lastDeviceRefresh) > 10 {
+                lastDeviceRefresh = Date()
+                devices = DevicesMonitor.devices()
+            }
             // The background agent handles alerts when it is enabled; otherwise the app does.
             if !AppState.shared.agentEnabled, Date().timeIntervalSince(lastAlertCheck) > 30 {
                 lastAlertCheck = Date()

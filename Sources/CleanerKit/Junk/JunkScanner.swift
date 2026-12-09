@@ -17,6 +17,8 @@ public struct JunkScanner: Sendable {
 
     public func scan(progress: ProgressHandler? = nil) async -> [RuleScanResult] {
         let engine = RuleEngine(includeExpert: settings.expertMode, userExclusions: settings.excludedPaths)
+        let scanner = self
+        async let broken = Task.detached(priority: .userInitiated) { scanner.brokenPreferences() }.value
         var results = await engine.scan(Self.rules(), progress: progress)
         let running = Self.runningBundleIDs()
         // Running-app guard for per-app cache folders named after bundle ids.
@@ -25,7 +27,7 @@ public struct JunkScanner: Sendable {
                 running.contains { item.name == $0 || item.path.contains("/Containers/\($0)/") }
             }
         }
-        results.append(brokenPreferences())
+        results.append(await broken)
         return results.filter { !$0.isEmpty || $0.blockedReason != nil }
     }
 

@@ -127,3 +127,41 @@ struct LargeFilesTests {
         #expect(files.map(\.item.name) == ["old.zip"])
     }
 }
+
+@Suite("Disk analyzer skip paths")
+struct SkipPathTests {
+    @Test("Full-disk scans skip the firmlinked data volume at any depth")
+    func skipsDataVolume() {
+        let skip = DiskAnalyzer.skipPaths(for: URL(fileURLWithPath: "/"))
+        #expect(skip.contains("/System/Volumes/Data"))
+        #expect(skip.contains("/Volumes"))
+    }
+
+    @Test("Scanning inside a skipped path is still possible")
+    func explicitTarget() {
+        #expect(!DiskAnalyzer.skipPaths(for: URL(fileURLWithPath: "/System/Volumes/Data")).contains("/System/Volumes/Data"))
+        #expect(!DiskAnalyzer.skipPaths(for: URL(fileURLWithPath: "/Volumes/External")).contains("/Volumes"))
+    }
+}
+
+@Suite("Bulk walker")
+struct BulkWalkerTests {
+    @Test("getattrlistbulk sizes match du and the fts walker")
+    func matchesDu() throws {
+        let f = Fixture()
+        for i in 0..<300 { f.file("bulk/d\(i % 7)/sub\(i % 3)/file\(i).bin", size: 1000 + i * 37) }
+        f.file("bulk/big.bin", size: 2_500_000)
+        let url = f.url("bulk")
+        let bulk = FileSizer.allocatedSize(of: url, parallel: true)
+        let du = try Shell.runSync("du", ["-sk", url.path])
+        let duBytes = (Int64(du.output.split(separator: "\t").first ?? "0") ?? 0) * 1024
+        #expect(abs(Double(bulk - duBytes)) <= Double(duBytes) * 0.01 + 64 * 1024)
+        let totals = BulkWalker.totals(url.path, rootDevice: nil, crossMounts: true)
+        #expect(totals.files == 301)
+    }
+
+    @Test("Unreadable or missing folders yield zero, not a crash")
+    func missing() {
+        #expect(BulkWalker.totals("/nonexistent-\(UUID().uuidString)", rootDevice: nil, crossMounts: false).files == 0)
+    }
+}

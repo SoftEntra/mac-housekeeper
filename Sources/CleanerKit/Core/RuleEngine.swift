@@ -60,25 +60,36 @@ public struct RuleEngine: Sendable {
             return result
         }
 
-        var items: [FileItem] = []
+        // Collect candidate paths first, then measure them concurrently.
+        var candidates: [(URL, RuleTarget)] = []
         var seen = Set<String>()
         for target in rule.targets {
             for url in PathUtils.glob(target.path) {
-                let candidates: [URL] = (target.recursive ?? false) ? Self.filesUnder(url) : [url]
-                for candidate in candidates {
-                    guard seen.insert(candidate.path).inserted else { continue }
+                let expanded: [URL] = (target.recursive ?? false) ? Self.filesUnder(url) : [url]
+                for candidate in expanded where seen.insert(candidate.path).inserted {
                     guard !isExcluded(candidate.path, rule: rule), SafetyGuard.isAllowed(candidate) else { continue }
-                    guard let item = FileItem.make(candidate) else { continue }
-                    if let days = target.minAgeDays, days > 0 {
-                        let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
-                        guard let modified = item.modified, modified < cutoff else { continue }
-                    }
-                    if let minSize = target.minSize, item.size < minSize { continue }
-                    if item.size == 0 && !item.isDirectory && rule.category != .privacy { continue }
-                    items.append(item)
+                    candidates.append((candidate, target))
                 }
             }
         }
+        let measured = UnsafeMutableBufferPointer<FileItem?>.allocate(capacity: candidates.count)
+        measured.initialize(repeating: nil)
+        defer { measured.deallocate() }
+        nonisolated(unsafe) let out = measured.baseAddress
+        let isPrivacy = rule.category == .privacy
+        let frozen = candidates
+        DispatchQueue.concurrentPerform(iterations: frozen.count) { i in
+            let (candidate, target) = frozen[i]
+            guard let item = FileItem.make(candidate) else { return }
+            if let days = target.minAgeDays, days > 0 {
+                let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
+                guard let modified = item.modified, modified < cutoff else { return }
+            }
+            if let minSize = target.minSize, item.size < minSize { return }
+            if item.size == 0 && !item.isDirectory && !isPrivacy { return }
+            out?[i] = item
+        }
+        let items = measured.compactMap { $0 }
         result.items = items.sorted { $0.size > $1.size }
         return result
     }

@@ -108,41 +108,63 @@ public struct DiskAnalyzer: Sendable {
     public init(crossMounts: Bool = false) { self.crossMounts = crossMounts }
 
     /// Scans `root` and returns the tree. Top-level folders are scanned concurrently.
+    /// How many directory levels are fanned out into concurrent tasks before switching to fts.
+    static let fanOutDepth = 3
+
     public func scan(_ root: URL, progress: (@Sendable (Progress) -> Void)? = nil) async -> DiskNode {
-        let rootNode = DiskNode(name: root.lastPathComponent, isDirectory: true, parent: nil, rootPath: root.path)
-        let fm = FileManager.default
-        let entries = (try? fm.contentsOfDirectory(atPath: root.path)) ?? []
         let stats = StatsBox()
         let rootDev = Self.device(root.path)
-        // Firmlinked system volume paths that would otherwise be counted twice.
-        let skip: Set<String> = root.path == "/" ? ["/System/Volumes", "/Volumes", "/dev", "/private/var/vm"] : []
+        let skip = Self.skipPaths(for: root)
+        let node = await scanLevel(root.path, name: root.lastPathComponent, rootDev: rootDev, skip: skip,
+                                   stats: stats, progress: progress, fanOut: Self.fanOutDepth)
+        let rootNode = DiskNode(name: root.lastPathComponent, isDirectory: true, parent: nil, rootPath: root.path)
+        if let node { rootNode.replaceContents(with: node) }
+        return rootNode
+    }
 
-        let subtrees = await withTaskGroup(of: DiskNode?.self) { group in
+    /// Scans `path`, splitting the first `fanOut` directory levels into concurrent tasks so one huge
+    /// folder (e.g. /Users) does not end up on a single thread.
+    private func scanLevel(_ path: String, name: String, rootDev: Int32, skip: Set<String>, stats: StatsBox,
+                           progress: (@Sendable (Progress) -> Void)?, fanOut: Int) async -> DiskNode? {
+        if Task.isCancelled || skip.contains(path) { return nil }
+        var st = stat()
+        guard lstat(path, &st) == 0 else { return nil }
+        let isDir = (st.st_mode & S_IFMT) == S_IFDIR
+        if fanOut == 0 || !isDir || (st.st_flags & UInt32(SF_DATALESS)) != 0 {
+            return scanSubtree(path, name: name, rootDev: rootDev, skip: skip, stats: stats, progress: progress)
+        }
+        if !crossMounts && st.st_dev != rootDev { return nil }
+
+        let node = DiskNode(name: name, isDirectory: true, parent: nil)
+        node.size = Int64(st.st_blocks) * 512
+        guard let entries = try? FileManager.default.contentsOfDirectory(atPath: path) else {
+            node.isInaccessible = true
+            return node
+        }
+        let children = await withTaskGroup(of: DiskNode?.self) { group in
             for entry in entries {
-                let path = (root.path as NSString).appendingPathComponent(entry)
-                if skip.contains(path) { continue }
+                let childPath = (path as NSString).appendingPathComponent(entry)
                 group.addTask {
-                    if Task.isCancelled { return nil }
-                    return self.scanSubtree(path, name: entry, rootDev: rootDev, stats: stats, progress: progress)
+                    await self.scanLevel(childPath, name: entry, rootDev: rootDev, skip: skip, stats: stats,
+                                         progress: progress, fanOut: fanOut - 1)
                 }
             }
             var nodes: [DiskNode] = []
-            for await node in group { if let node { nodes.append(node) } }
+            for await child in group { if let child { nodes.append(child) } }
             return nodes
         }
-
-        for node in subtrees {
-            if node.isDirectory || node.size >= Self.fileNodeThreshold {
-                node.setParent(rootNode)
-                rootNode.children.append(node)
+        for child in children {
+            if child.isDirectory || child.size >= Self.fileNodeThreshold {
+                child.setParent(node)
+                node.children.append(child)
             } else {
-                rootNode.smallFilesSize += node.size
-                rootNode.smallFilesCount += 1
+                node.smallFilesSize += child.size
+                node.smallFilesCount += 1
             }
-            rootNode.size += node.size
-            rootNode.fileCount += node.fileCount
+            node.size += child.size
+            node.fileCount += child.fileCount
         }
-        return rootNode
+        return node
     }
 
     /// Rescans one folder in place and updates ancestors.
@@ -157,7 +179,17 @@ public struct DiskAnalyzer: Sendable {
     }
 
     /// Builds the subtree of one path with fts(3).
-    private func scanSubtree(_ path: String, name: String, rootDev: Int32, stats: StatsBox,
+    /// Paths never descended into. `/System/Volumes/Data` is the data volume that firmlinks already expose
+    /// as /Users, /Applications, /private …; it shares their device number, so `FTS_XDEV` does not stop it.
+    static func skipPaths(for root: URL) -> Set<String> {
+        var skip: Set<String> = ["/System/Volumes/Data", "/dev", "/Volumes", "/.vol", "/.nofollow", "/.resolve"]
+        // When the user scans inside one of these, do not skip the target itself.
+        skip = skip.filter { !(root.path == $0 || root.path.hasPrefix($0 + "/")) }
+        return skip
+    }
+
+    /// Builds the subtree of one path with fts(3).
+    private func scanSubtree(_ path: String, name: String, rootDev: Int32, skip: Set<String>, stats: StatsBox,
                              progress: (@Sendable (Progress) -> Void)?) -> DiskNode? {
         var st = stat()
         guard lstat(path, &st) == 0 else { return nil }
@@ -173,6 +205,7 @@ public struct DiskAnalyzer: Sendable {
         var options = FTS_PHYSICAL | FTS_NOCHDIR
         if !crossMounts { options |= FTS_XDEV }
         var stack: [DiskNode] = []
+        var skipped = Set<ObjectIdentifier>()
         var top: DiskNode?
         var seenInodes = Set<UInt64>()
         var sinceReport = 0
@@ -189,13 +222,18 @@ public struct DiskAnalyzer: Sendable {
                 switch info {
                 case FTS_D:
                     let node = DiskNode(name: stack.isEmpty ? name : entryName, isDirectory: true, parent: stack.last)
-                    if let s = entry.pointee.fts_statp?.pointee {
+                    if !skip.isEmpty, let p = entry.pointee.fts_path, skip.contains(String(cString: p)) {
+                        // fts reports a skipped directory again as FTS_DP without descending.
+                        fts_set(fts, entry, FTS_SKIP)
+                        skipped.insert(ObjectIdentifier(node))
+                    } else if let s = entry.pointee.fts_statp?.pointee {
                         node.size = Int64(s.st_blocks) * 512
                         if (s.st_flags & UInt32(SF_DATALESS)) != 0 { fts_set(fts, entry, FTS_SKIP) }
                     }
                     stack.append(node)
                 case FTS_DP:
                     guard let node = stack.popLast() else { continue }
+                    if skipped.contains(ObjectIdentifier(node)) { continue }
                     if let parent = stack.last {
                         parent.children.append(node)
                         parent.size += node.size

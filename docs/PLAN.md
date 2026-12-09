@@ -193,10 +193,12 @@ Bugs found and fixed:
 - Battery health was missing on Macs that nest capacity keys in `BatteryData`
 - Cloud provider names were garbled for some File Provider folders
 
-Still to do: the manual QA matrix (§6) with Full Disk Access and the helper installed (needs a signed build), UI tests, and performance benchmarks against the §S5 budgets.
+Performance benchmarks against the §S5 budgets: **done**, and all budgets are met (see [BENCHMARKS.md](BENCHMARKS.md)). This also found and fixed a full-disk double-counting bug.
+
+Still to do: the manual QA matrix (§6) with Full Disk Access and the helper installed (signed build ready, waiting for user approval in System Settings), and UI tests.
 
 ## 11. Immediate next steps
 
-1. **Manual QA & benchmarks:** run the §6 matrix on a signed build with Full Disk Access + helper; measure §S5 budgets.
+1. **Manual QA:** run the §6 matrix on the signed build with Full Disk Access + helper approved.
 2. Create the GitHub repository and set the final bundle id, Sparkle feed URL and EdDSA key.
 3. First signed, notarized pre-release, then a Homebrew cask.
