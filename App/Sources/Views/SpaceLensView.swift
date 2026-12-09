@@ -17,9 +17,17 @@ final class SpaceLensModel {
 
     var volumes: [VolumeInfo] { VolumeInfo.mounted() }
 
-    func scan(_ url: URL) {
+    /// Opens the cached map when one exists; `fresh` forces a new scan.
+    func scan(_ url: URL, fresh: Bool = false) {
         target = url
         selection = []
+        if !fresh, let (cached, date) = DiskScanCache.load(for: url) {
+            root = cached
+            current = cached
+            scannedAt = date
+            phase = .results
+            return
+        }
         phase = .scanning(progress: 0, message: url.path)
         task = Task {
             let node = await DiskAnalyzer().scan(url) { p in
@@ -32,6 +40,24 @@ final class SpaceLensModel {
             current = node
             scannedAt = Date()
             phase = .results
+            saveCache()
+        }
+    }
+
+    func saveCache() {
+        guard let root else { return }
+        let target = self.target
+        Task.detached(priority: .background) { DiskScanCache.save(root, for: target) }
+    }
+
+    /// Rescans one folder in place.
+    func rescan(_ node: DiskNode) {
+        phase = .working("Rescanning \(node.name)…")
+        Task {
+            await DiskAnalyzer().rescan(node)
+            version += 1
+            phase = .results
+            saveCache()
         }
     }
 
@@ -58,6 +84,7 @@ final class SpaceLensModel {
             for node in nodes where !failed.contains(node.path) { node.detach() }
             selection = []
             version += 1
+            saveCache()
             state.finished(report, module: .spaceLens, summary: "Space Lens cleanup")
             state.show("Moved \(report.removedCount) items to the Trash (\(ByteFormat.string(report.freedBytes)))")
             phase = .results
@@ -147,7 +174,7 @@ struct SpaceLensView: View {
                     Image(systemName: "list.bullet").tag(true).accessibilityLabel("List")
                 }
                 .pickerStyle(.segmented).frame(width: 90).labelsHidden()
-                Button("Rescan") { model.scan(model.target) }
+                Button("Rescan") { model.scan(model.target, fresh: true) }
                 Button("New Scan") { model.phase = .intro }
             }
             .padding(.horizontal, 20).padding(.vertical, 10)
@@ -207,7 +234,10 @@ struct DiskChildrenList: View {
                     }
                     .contentShape(Rectangle())
                     .onTapGesture(count: 2) { if child.isDirectory && !child.children.isEmpty { model.current = child } }
-                    .contextMenu { FileActions(url: child.url) }
+                    .contextMenu {
+                        FileActions(url: child.url)
+                        if child.isDirectory { Button("Rescan Folder") { model.rescan(child) } }
+                    }
                     .help(child.isInaccessible ? "Not readable. Grant Full Disk Access to scan it." : child.path)
                 }
                 if node.smallFilesCount > 0 {

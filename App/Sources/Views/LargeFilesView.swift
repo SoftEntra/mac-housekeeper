@@ -145,7 +145,8 @@ struct LargeFilesView: View {
                                 }
                                 FileRow(url: file.item.url, size: file.item.size,
                                         subtitle: "\((file.item.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath) · "
-                                            + (file.lastOpened.map { "opened \($0.relative)\(file.lastOpenedIsApproximate ? " (approx.)" : "")" } ?? "never opened"))
+                                            + (file.lastOpened.map { "opened \($0.relative)\(file.lastOpenedIsApproximate ? " (approx.)" : "")" } ?? "never opened"),
+                                        thumbnail: true)
                             }
                         }
                     }

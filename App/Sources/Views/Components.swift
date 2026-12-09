@@ -1,5 +1,6 @@
 import SwiftUI
 import QuickLookUI
+import QuickLookThumbnailing
 import CleanerKit
 
 /// Standard states of a module screen: Intro → Scanning → Results → Done (docs/features/README.md §S4).
@@ -182,12 +183,18 @@ struct FileRow: View {
     let size: Int64
     var subtitle: String? = nil
     var showPath = true
+    var thumbnail = false
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                .resizable().frame(width: 24, height: 24)
-                .accessibilityHidden(true)
+            Group {
+                if thumbnail {
+                    ThumbnailView(url: url, side: 36)
+                } else {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 24, height: 24)
+                }
+            }
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
                 if showPath || subtitle != nil {
@@ -200,6 +207,27 @@ struct FileRow: View {
         }
         .contextMenu { FileActions(url: url) }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Quick Look thumbnail with the file icon as placeholder.
+struct ThumbnailView: View {
+    let url: URL
+    let side: CGFloat
+    @State private var image: NSImage?
+
+    var body: some View {
+        Image(nsImage: image ?? NSWorkspace.shared.icon(forFile: url.path))
+            .resizable().scaledToFit()
+            .frame(width: side, height: side)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .task(id: url) {
+                let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: side, height: side),
+                                                           scale: NSScreen.main?.backingScaleFactor ?? 2, representationTypes: .thumbnail)
+                if let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request) {
+                    image = rep.nsImage
+                }
+            }
     }
 }
 

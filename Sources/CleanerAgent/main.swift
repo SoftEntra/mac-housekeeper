@@ -1,18 +1,65 @@
 // CleanerAgent — background login item (SMAppService.agent).
 // Runs scheduled Smart Care scans and system monitor alerts while the main app is closed.
 // It never cleans anything unless the user enabled "Automatically clean safe junk".
-import Foundation
+import AppKit
 import CleanerKit
 
 final class Agent: @unchecked Sendable {
     private let scheduler = NSBackgroundActivityScheduler(identifier: "app.cleaner.Cleaner.Agent.smartcare")
     private let alerts = AlertEvaluator()
     private var monitorTimer: Timer?
+    private var watchers: [DirectoryWatcher] = []
+    /// App name → identifiers, captured while apps are installed so leftovers can be found after removal.
+    private let appIndex = AppIndex()
 
     func start() {
         Task { _ = await Notifier.requestAuthorization() }
         scheduleSmartCare()
         startMonitor()
+        startDownloadsWatcher()
+        startUninstallSentinel()
+    }
+
+    /// Real-time check of new downloads against the security rules (notify only).
+    private func startDownloadsWatcher() {
+        let downloads = PathUtils.home.appendingPathComponent("Downloads")
+        let watcher = DirectoryWatcher(url: downloads) { added, _ in
+            let auditor = SecurityAuditor(level: .quick)
+            for url in added {
+                guard let finding = auditor.check(file: url) else { continue }
+                Notifier.post(id: "download.\(url.lastPathComponent)",
+                              title: finding.severity == .threat ? "Threat found in Downloads" : "Unsigned download",
+                              body: "\(finding.title). Open Cleaner → Security Audit to quarantine it.")
+            }
+        }
+        watcher.start()
+        watchers.append(watcher)
+    }
+
+    /// Offers to clean leftovers when an app is removed from /Applications (docs/features/02 §10).
+    private func startUninstallSentinel() {
+        let index = appIndex
+        Task { await index.refresh() }
+        for folder in [URL(fileURLWithPath: "/Applications"), PathUtils.home.appendingPathComponent("Applications")] {
+            let watcher = DirectoryWatcher(url: folder) { added, removed in
+                Task {
+                    for url in removed where url.pathExtension == "app" {
+                        guard let ids = await index.identifiers(for: url) else { continue }
+                        // Ignore moves/updates: the app still exists elsewhere.
+                        if NSWorkspace.shared.urlForApplication(withBundleIdentifier: ids.bundleIDs.first ?? "") != nil { continue }
+                        let files = RelatedFilesFinder.find(identifiers: ids, bundleURL: url).filter { $0.confidence == .strong }
+                        let bytes = files.reduce(Int64(0)) { $0 + $1.item.size }
+                        guard bytes > 1_000_000 else { continue }
+                        Notifier.post(id: "leftovers.\(url.lastPathComponent)",
+                                      title: "\(url.deletingPathExtension().lastPathComponent) left files behind",
+                                      body: "\(ByteFormat.string(bytes)) of leftovers. Open Cleaner → Uninstaller → Leftovers to remove them.")
+                    }
+                    if !added.isEmpty { await index.refresh() }
+                }
+            }
+            watcher.start()
+            watchers.append(watcher)
+        }
     }
 
     private func scheduleSmartCare() {
@@ -65,6 +112,17 @@ final class Agent: @unchecked Sendable {
             }
         }
     }
+}
+
+actor AppIndex {
+    private var byPath: [String: AppIdentifiers] = [:]
+
+    func refresh() async {
+        let apps = await AppInventory.scan()
+        for app in apps { byPath[app.url.path] = AppIdentifiers.of(app) }
+    }
+
+    func identifiers(for url: URL) -> AppIdentifiers? { byPath[url.path] }
 }
 
 let agent = Agent()

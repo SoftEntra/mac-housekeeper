@@ -107,7 +107,11 @@ public enum RelatedFilesFinder {
 
     /// Files related to `app` (not including the bundle itself).
     public static func find(for app: AppInfo) -> [RelatedFile] {
-        let ids = AppIdentifiers.of(app)
+        find(identifiers: AppIdentifiers.of(app), bundleURL: app.url)
+    }
+
+    /// Files matching `ids`; `bundleURL` is used to match launch items whose program lives in the bundle.
+    public static func find(identifiers ids: AppIdentifiers, bundleURL: URL) -> [RelatedFile] {
         var found: [RelatedFile] = []
         let fm = FileManager.default
         for location in locations {
@@ -117,7 +121,7 @@ public enum RelatedFilesFinder {
                 var confidence = ids.match(entry)
                 // Launch items whose program lives inside the app bundle.
                 if confidence == nil, [.launchAgents, .launchDaemons].contains(location.kind),
-                   LaunchPlist.programPath(full)?.hasPrefix(app.url.path) == true {
+                   LaunchPlist.programPath(full)?.hasPrefix(bundleURL.path) == true {
                     confidence = .strong
                 }
                 guard let confidence, SafetyGuard.isAllowed(full), let item = FileItem.make(full) else { continue }

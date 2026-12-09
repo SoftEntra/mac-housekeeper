@@ -88,6 +88,10 @@ public struct CleanupExecutor: Sendable {
                 report.failures.append(CleanupFailure(path: item.path, reason: "\(verdict)"))
                 continue
             }
+            if !item.isDirectory, let process = OpenFiles.holder(of: item.url) {
+                report.failures.append(CleanupFailure(path: item.path, reason: "In use by \(process)"))
+                continue
+            }
             if dryRun {
                 report.freedBytes += item.size; report.removedCount += 1
                 continue

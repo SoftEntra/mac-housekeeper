@@ -276,6 +276,31 @@ public struct SecurityAuditor: Sendable {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Checks a single new file (used by the real-time Downloads watcher).
+    public func check(file url: URL) -> SecurityFinding? {
+        if url.pathExtension == "app", let bad = knownBad(url) {
+            return SecurityFinding(category: .knownBad, severity: .threat, title: bad, detail: url.path, path: url.path, isRemediable: true)
+        }
+        if let rule = rules.pathPatterns.first(where: { PathUtils.matches(url.path, pattern: $0.value) }) {
+            return SecurityFinding(category: .knownBad, severity: .threat, title: rule.name, detail: url.path, path: url.path, isRemediable: true)
+        }
+        let hashes = Set(rules.sha256.map { $0.value.lowercased() })
+        if !hashes.isEmpty, (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+           FileSizer.allocatedSize(of: url) < 200_000_000, let hash = sha256(url), hashes.contains(hash) {
+            let name = rules.sha256.first { $0.value.lowercased() == hash }?.name ?? "Known malware"
+            return SecurityFinding(category: .knownBad, severity: .threat, title: name, detail: url.path, path: url.path, isRemediable: true)
+        }
+        if url.pathExtension == "app" || url.pathExtension == "pkg" {
+            let status = CodeSignature.status(of: url)
+            if status == .unsigned || status == .invalid {
+                return SecurityFinding(category: .downloads, severity: .warning, title: "\(url.lastPathComponent) is \(status.rawValue.lowercased())",
+                                       detail: "Downloaded software without a valid signature. Open it only if you trust the source.",
+                                       path: url.path, isRemediable: true)
+            }
+        }
+        return nil
+    }
+
     // MARK: Remediation
 
     /// Moves an item into Cleaner's quarantine folder (restorable through Undo).
