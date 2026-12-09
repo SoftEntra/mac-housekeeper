@@ -12,8 +12,8 @@ public final class SQLiteDB {
         }
     }
 
-    public init(_ url: URL, readOnly: Bool) throws {
-        let flags = readOnly ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE
+    public init(_ url: URL, readOnly: Bool, create: Bool = false) throws {
+        let flags = readOnly ? SQLITE_OPEN_READONLY : (SQLITE_OPEN_READWRITE | (create ? SQLITE_OPEN_CREATE : 0))
         // immutable=1 avoids taking locks on read-only access to live databases.
         let path = readOnly ? "file:\(url.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? url.path)?immutable=1" : url.path
         guard sqlite3_open_v2(path, &handle, flags | (readOnly ? SQLITE_OPEN_URI : 0), nil) == SQLITE_OK else {

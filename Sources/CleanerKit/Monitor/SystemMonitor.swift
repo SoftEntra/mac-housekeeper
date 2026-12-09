@@ -221,9 +221,12 @@ public actor SystemMonitor {
         let current = dict["CurrentCapacity"] as? Int ?? 0
         let max = dict["MaxCapacity"] as? Int ?? 100
         let percent = max > 0 ? (max <= 100 ? current : current * 100 / max) : current
+        // Capacity keys are top-level on some models and nested in "BatteryData" on others.
+        let data = dict["BatteryData"] as? [String: Any] ?? [:]
+        func int(_ key: String) -> Int? { dict[key] as? Int ?? data[key] as? Int }
         var health: Int?
-        if let raw = dict["AppleRawMaxCapacity"] as? Int ?? dict["NominalChargeCapacity"] as? Int,
-           let design = dict["DesignCapacity"] as? Int, design > 0 {
+        if let raw = int("AppleRawMaxCapacity") ?? int("FullChargeCapacity") ?? int("NominalChargeCapacity"),
+           let design = int("DesignCapacity"), design > 0 {
             health = min(100, raw * 100 / design)
         }
         var condition: String?

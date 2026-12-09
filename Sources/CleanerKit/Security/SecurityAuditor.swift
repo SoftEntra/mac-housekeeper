@@ -128,19 +128,25 @@ public struct SecurityAuditor: Sendable {
                                          path: path, isRemediable: true))
                 continue
             }
+            if item.isOrphan {
+                f.append(SecurityFinding(category: .persistence, severity: .notice, title: "Broken startup item: \(item.label)",
+                                         detail: "Points to a program that no longer exists.", path: path, isRemediable: true))
+                continue
+            }
+            let isHomebrew = item.programPath.map { $0.hasPrefix("/opt/homebrew/") || $0.hasPrefix("/usr/local/Cellar/") || $0.hasPrefix("/usr/local/opt/") } ?? false
             switch item.signature {
             case .unsigned?, .invalid?:
-                f.append(SecurityFinding(category: .persistence, severity: .warning, title: "\(item.displayName) is \(item.signature!.rawValue.lowercased())",
-                                         detail: "\(item.kind.rawValue) runs \(item.programPath ?? "an unknown program") without a valid signature.",
+                f.append(SecurityFinding(category: .persistence, severity: isHomebrew ? .notice : .warning,
+                                         title: "\(item.displayName) is \(item.signature!.rawValue.lowercased())",
+                                         detail: isHomebrew ? "Homebrew service running \(item.programPath ?? "") (Homebrew builds are not signed by a developer)."
+                                                            : "\(item.kind.rawValue) runs \(item.programPath ?? "an unknown program") without a valid signature.",
                                          path: path, isRemediable: true))
             case .adHoc?:
                 f.append(SecurityFinding(category: .persistence, severity: .notice, title: "\(item.displayName) is ad-hoc signed",
-                                         detail: "\(item.kind.rawValue) is not signed by an identified developer.", path: path, isRemediable: true))
+                                         detail: isHomebrew ? "Homebrew service (ad-hoc signed by Homebrew)." : "\(item.kind.rawValue) is not signed by an identified developer.",
+                                         path: path, isRemediable: true))
             default:
-                if item.isOrphan {
-                    f.append(SecurityFinding(category: .persistence, severity: .notice, title: "Broken startup item: \(item.label)",
-                                             detail: "Points to a program that no longer exists.", path: path, isRemediable: true))
-                }
+                break
             }
             // Scripts launched via interpreters are a common adware technique.
             if let program = item.programPath, ["/bin/sh", "/bin/bash", "/bin/zsh", "/usr/bin/python3", "/usr/bin/osascript"].contains(program),

@@ -9,6 +9,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build package (CleanerKit, CLI, helper, agent)
         run: swift build -c release
+      - name: Unit tests
+        run: swift test
       - name: Validate rules
         run: .build/release/cleaner rules
       - name: Install XcodeGen

@@ -31,19 +31,20 @@ public enum CloudCleanup {
         }
         let cloudStorage = PathUtils.library.appendingPathComponent("CloudStorage")
         for entry in (try? FileManager.default.contentsOfDirectory(atPath: cloudStorage.path)) ?? [] where !entry.hasPrefix(".") {
-            let name: String
-            switch true {
-            case entry.hasPrefix("Dropbox"): name = "Dropbox"
-            case entry.hasPrefix("GoogleDrive"): name = "Google Drive"
-            case entry.hasPrefix("OneDrive"): name = "OneDrive"
-            case entry.hasPrefix("Box"): name = "Box"
-            default: name = entry
-            }
-            let suffix = entry.components(separatedBy: "-").dropFirst().joined(separator: "-")
-            result.append(CloudProvider(name: suffix.isEmpty ? name : "\(name) (\(suffix))", kind: .fileProvider,
+            result.append(CloudProvider(name: providerName(entry), kind: .fileProvider,
                                         root: cloudStorage.appendingPathComponent(entry)))
         }
         return result
+    }
+
+    /// "GoogleDrive-me@example.com" → "Google Drive (me@example.com)"; unknown providers keep their folder name.
+    static func providerName(_ folder: String) -> String {
+        let known = [("Dropbox", "Dropbox"), ("GoogleDrive", "Google Drive"), ("OneDrive", "OneDrive"), ("Box", "Box"), ("iCloudDrive", "iCloud Drive")]
+        guard let (prefix, name) = known.first(where: { folder.hasPrefix($0.0) }) else { return folder }
+        var account = String(folder.dropFirst(prefix.count))
+        if account.hasPrefix("-") { account.removeFirst() }
+        if account.hasPrefix(prefix) { account = String(account.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces) }
+        return account.isEmpty ? name : "\(name) (\(account))"
     }
 
     /// Scans a provider for downloaded (locally stored) files.

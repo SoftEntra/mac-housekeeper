@@ -73,9 +73,20 @@ public enum HelperPathPolicy {
         "/Library/Preferences/SystemConfiguration",
     ]
 
+    /// Foundation's standardization strips the `/private` prefix of `/var`, `/tmp` and `/etc`.
+    /// Restore it so policy checks always see the canonical path.
+    public static func canonical(_ path: String) -> String {
+        let standardized = (path as NSString).standardizingPath
+        for prefix in ["/var", "/tmp", "/etc"] where standardized == prefix || standardized.hasPrefix(prefix + "/") {
+            return "/private" + standardized
+        }
+        return standardized
+    }
+
     /// Returns true when the helper may remove `path`.
     public static func isAllowed(_ path: String) -> Bool {
-        let standardized = (path as NSString).standardizingPath
+        guard !path.split(separator: "/").contains("..") else { return false }
+        let standardized = canonical(path)
         guard standardized.hasPrefix("/"), !standardized.contains("/../") else { return false }
         if forbiddenExact.contains(standardized) { return false }
         if standardized.hasPrefix("/Library/Application Support/Apple") { return false }

@@ -46,5 +46,7 @@ let package = Package(
 
         // Background login-item agent: scheduled Smart Care + alerts.
         .executableTarget(name: "CleanerAgent", dependencies: ["CleanerKit"]),
+
+        .testTarget(name: "CleanerKitTests", dependencies: ["CleanerKit", "CleanerHelperProtocol"]),
     ]
 )

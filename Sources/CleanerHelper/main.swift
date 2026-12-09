@@ -12,8 +12,8 @@ final class HelperService: NSObject, CleanerHelperXPC {
         var failed: [String] = []
         let fm = FileManager.default
         for path in paths {
-            let resolved = URL(fileURLWithPath: path).deletingLastPathComponent().resolvingSymlinksInPath()
-                .appendingPathComponent(URL(fileURLWithPath: path).lastPathComponent).path
+            let resolved = HelperPathPolicy.canonical(URL(fileURLWithPath: path).deletingLastPathComponent().resolvingSymlinksInPath()
+                .appendingPathComponent(URL(fileURLWithPath: path).lastPathComponent).path)
             guard HelperPathPolicy.isAllowed(resolved), fm.fileExists(atPath: resolved) || isSymlink(resolved) else {
                 failed.append(path); continue
             }

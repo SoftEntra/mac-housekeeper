@@ -1,4 +1,5 @@
 import Foundation
+import CleanerHelperProtocol
 
 /// Hard-coded protection that no rule, setting or user selection can override.
 /// See docs/features/README.md §S1.
@@ -42,7 +43,7 @@ public enum SafetyGuard {
 
     /// Checks whether `url` may be moved to the Trash or deleted.
     public static func check(_ url: URL) -> Verdict {
-        let path = url.standardizedFileURL.resolvingSymlinksInParentPath().path
+        let path = HelperPathPolicy.canonical(url.standardizedFileURL.resolvingSymlinksInParentPath().path)
         if path.isEmpty || !path.hasPrefix("/") { return .denied("Not an absolute path") }
         if protectedExact.contains(path) { return .denied("Protected folder") }
 

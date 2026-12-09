@@ -37,9 +37,38 @@ public enum PathUtils {
         return urls
     }
 
-    /// Shell-style wildcard match on a full path.
+    /// Shell-style wildcard match on a full path (supports `{a,b}` like `glob`).
     public static func matches(_ path: String, pattern: String) -> Bool {
-        fnmatch(expand(pattern), path, 0) == 0
+        expandBraces(expand(pattern)).contains { fnmatch($0, path, 0) == 0 }
+    }
+
+    /// Expands `{a,b}` alternatives (nested braces supported).
+    static func expandBraces(_ pattern: String) -> [String] {
+        guard let open = pattern.firstIndex(of: "{") else { return [pattern] }
+        var depth = 0
+        var close: String.Index?
+        var commas: [String.Index] = []
+        var i = open
+        while i < pattern.endIndex {
+            switch pattern[i] {
+            case "{": depth += 1
+            case "}": depth -= 1; if depth == 0 { close = i }
+            case "," where depth == 1: commas.append(i)
+            default: break
+            }
+            if close != nil { break }
+            i = pattern.index(after: i)
+        }
+        guard let close else { return [pattern] }
+        let prefix = String(pattern[..<open])
+        let suffix = String(pattern[pattern.index(after: close)...])
+        var parts: [String] = []
+        var start = pattern.index(after: open)
+        for comma in commas + [close] {
+            parts.append(String(pattern[start..<comma]))
+            start = pattern.index(after: comma)
+        }
+        return parts.flatMap { expandBraces(prefix + $0 + suffix) }
     }
 
     /// Finds an executable by name in common locations and `PATH`.

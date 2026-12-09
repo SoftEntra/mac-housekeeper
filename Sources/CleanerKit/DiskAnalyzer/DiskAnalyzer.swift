@@ -185,7 +185,7 @@ public struct DiskAnalyzer: Sendable {
             while let entry = fts_read(fts) {
                 if Task.isCancelled { break }
                 let info = Int32(entry.pointee.fts_info)
-                let entryName = String(cString: &entry.pointee.fts_name)
+                let entryName = Self.name(of: entry)
                 switch info {
                 case FTS_D:
                     let node = DiskNode(name: stack.isEmpty ? name : entryName, isDirectory: true, parent: stack.last)
@@ -247,6 +247,15 @@ public struct DiskAnalyzer: Sendable {
         }
         if let top { stats.add(files: sinceReport, bytes: top.size) }
         return top
+    }
+}
+
+extension DiskAnalyzer {
+    /// The entry's file name. `fts_name` is a C flexible array member, so read it via `fts_path` instead.
+    static func name(of entry: UnsafeMutablePointer<FTSENT>) -> String {
+        guard let path = entry.pointee.fts_path else { return "" }
+        let start = Int(entry.pointee.fts_pathlen) - Int(entry.pointee.fts_namelen)
+        return String(cString: path + max(0, start))
     }
 }
 

@@ -1,6 +1,6 @@
 # Build Plan
 
-_Name: **Cleaner** · License: **GPL-3.0** · Minimum macOS: **14**. Status (2026-12-09): Phases 0–4 implemented; testing and v1.0 hardening next._
+_Name: **Cleaner** · License: **GPL-3.0** · Minimum macOS: **14**. Status (2026-12-09): Phases 0–4 implemented; first testing pass done (57 tests); manual QA matrix and v1.0 hardening next._
 
 ## 1. Vision & principles
 
@@ -97,7 +97,8 @@ Durations assume 1–2 part-time maintainers and are indicative only.
 - [ ] `FileSystem` protocol with an in-memory implementation for tests (part of the testing phase)
 - [x] Permissions service and Full Disk Access onboarding screen
 - [x] CI: build package + app and validate rules on GitHub Actions
-- [ ] CI: unit tests, lint, JSON-Schema validation of rules (testing phase)
+- [x] CI: unit tests (`swift test`)
+- [ ] CI: lint and JSON-Schema validation of rules
 
 ### Phase 1: v0.1 "Useful on day one" (≈4–5 weeks) · P0
 - [x] [01 System Junk](features/01-system-junk.md): ≥ 40 rules including developer junk
@@ -176,8 +177,26 @@ These decisions were made during implementation, following platform best practic
 | Security | YAML IOC rules seeded only with adware families documented in Apple's guidance. No detection-rate claims |
 | Bundle id | `app.cleaner.Cleaner` (change in `project.yml` + `HelperConstants` before the first signed release) |
 
-## 10. Immediate next steps
+## 10. Testing phase — first pass (2026-12-09)
 
-1. **Testing phase:** add the `CleanerKitTests` target, fixtures (fake home folders, app layouts, browser DBs) and the safety property tests from §6, then run the manual QA matrix.
+`swift test` runs 57 tests in 15 suites (Swift Testing): SafetyGuard and helper path policy, rule loading for every bundled rule,
+RuleEngine filters plus a 25-seed property test ("never selects outside the target globs"), executor dry run, delete, Trash + Undo, open-file guard,
+FileSizer vs `du`, the disk analyzer tree, cache and rescan, duplicates, version and appcast parsing, uninstaller matching, browser DB cleanup, parsers and cloud names.
+Read-only CLI smoke tests ran against a real Mac, and the app launch was smoke-tested.
+
+Bugs found and fixed:
+- **Safety:** Foundation strips `/private` from paths, so `/private/var/db` was not protected and valid `/private/var/log` helper paths were rejected. Fixed with `HelperPathPolicy.canonical`
+- **Crash:** Space Lens read `fts_name` (a C flexible array member) with `String(cString:)`, which traps at runtime. The name is now read from `fts_path`
+- Rule `exclude` patterns ignored `{a,b}` braces
+- Deleted legacy login items appeared as "missing value"
+- Launch items whose program was gone were reported as "unsigned" instead of "broken". Homebrew services are now notices, not warnings
+- Battery health was missing on Macs that nest capacity keys in `BatteryData`
+- Cloud provider names were garbled for some File Provider folders
+
+Still to do: the manual QA matrix (§6) with Full Disk Access and the helper installed (needs a signed build), UI tests, and performance benchmarks against the §S5 budgets.
+
+## 11. Immediate next steps
+
+1. **Manual QA & benchmarks:** run the §6 matrix on a signed build with Full Disk Access + helper; measure §S5 budgets.
 2. Create the GitHub repository and set the final bundle id, Sparkle feed URL and EdDSA key.
 3. First signed, notarized pre-release, then a Homebrew cask.

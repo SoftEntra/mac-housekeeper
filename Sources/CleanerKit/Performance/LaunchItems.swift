@@ -50,7 +50,7 @@ public enum LaunchItemsScanner {
                 items.append(LaunchItem(
                     label: label, kind: kind, plistURL: url, programPath: program,
                     ownerApp: program.flatMap(owningApp(of:)),
-                    signature: program.map { CodeSignature.status(of: URL(fileURLWithPath: $0)) },
+                    signature: program.flatMap { FileManager.default.fileExists(atPath: $0) ? CodeSignature.status(of: URL(fileURLWithPath: $0)) : nil },
                     isLoaded: kind == .daemon ? false : loadedUser.contains(label),
                     isDisabled: disabled,
                     isOrphan: program.map { !FileManager.default.fileExists(atPath: $0) } ?? false,
@@ -96,7 +96,11 @@ public enum LaunchItemsScanner {
     static func legacyLoginItems() async -> [LaunchItem] {
         let script = "tell application \"System Events\" to get the path of every login item"
         guard let out = try? await Shell.run("osascript", ["-e", script], timeout: 10), out.succeeded else { return [] }
-        return out.output.components(separatedBy: ", ").filter { !$0.isEmpty }.map { path in
+        // Items whose target was deleted report "missing value" instead of a path.
+        return out.output.components(separatedBy: ", ")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { $0.hasPrefix("/") }
+            .map { path in
             LaunchItem(label: URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent, kind: .loginItem,
                        plistURL: nil, programPath: path, ownerApp: path.hasSuffix(".app") ? URL(fileURLWithPath: path) : nil,
                        signature: CodeSignature.status(of: URL(fileURLWithPath: path)), isLoaded: true, isDisabled: false,
