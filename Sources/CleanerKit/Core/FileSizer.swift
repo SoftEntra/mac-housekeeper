@@ -58,8 +58,9 @@ public enum FileSizer {
     private static func treeSize(_ path: String, crossMounts: Bool) -> Int64 {
         var st = stat()
         guard lstat(path, &st) == 0 else { return 0 }
-        let bulk = BulkWalker.totals(path, rootDevice: st.st_dev, crossMounts: crossMounts)
-        if bulk.files > 0 || bulk.bytes > 0 { return Int64(st.st_blocks) * 512 + bulk.bytes }
+        if let bulk = BulkWalker.totals(path, rootDevice: st.st_dev, crossMounts: crossMounts) {
+            return Int64(st.st_blocks) * 512 + bulk.bytes
+        }
         return ftsTreeSize(path, crossMounts: crossMounts)
     }
 

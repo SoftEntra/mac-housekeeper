@@ -39,7 +39,8 @@ public enum AppInventory {
          URL(fileURLWithPath: "/Applications/Setapp")]
     }
 
-    public static func scan(progress: ProgressHandler? = nil) async -> [AppInfo] {
+    /// `measureSizes: false` skips walking every bundle (bundleSize is then 0) for callers that only need identifiers.
+    public static func scan(measureSizes: Bool = true, progress: ProgressHandler? = nil) async -> [AppInfo] {
         let bundles = searchFolders.flatMap(appBundles(in:))
         let casks = await homebrewCasks()
         let total = Double(max(bundles.count, 1))
@@ -47,7 +48,7 @@ public enum AppInventory {
         return await withTaskGroup(of: AppInfo?.self) { group in
             for url in bundles {
                 group.addTask {
-                    let info = load(url, casks: casks)
+                    let info = load(url, casks: casks, measureSize: measureSizes)
                     let done = await counter.increment()
                     progress?(Double(done) / total, url.lastPathComponent)
                     return info
@@ -74,7 +75,7 @@ public enum AppInventory {
     }
 
     /// Loads one app bundle.
-    public static func load(_ url: URL, casks: [String: String] = [:]) -> AppInfo? {
+    public static func load(_ url: URL, casks: [String: String] = [:], measureSize: Bool = true) -> AppInfo? {
         guard let bundle = Bundle(url: url), let info = bundle.infoDictionary,
               let bundleID = bundle.bundleIdentifier else { return nil }
         let name = (info["CFBundleDisplayName"] as? String) ?? (info["CFBundleName"] as? String)
@@ -100,7 +101,7 @@ public enum AppInventory {
                        version: (info["CFBundleShortVersionString"] as? String) ?? "",
                        build: (info["CFBundleVersion"] as? String) ?? "",
                        teamID: teamID, source: source,
-                       bundleSize: FileSizer.allocatedSize(of: url),
+                       bundleSize: measureSize ? FileSizer.allocatedSize(of: url) : 0,
                        lastUsed: lastUsedDate(url),
                        architecture: architecture(bundle),
                        homebrewCask: casks[url.lastPathComponent],

@@ -118,7 +118,7 @@ actor AppIndex {
     private var byPath: [String: AppIdentifiers] = [:]
 
     func refresh() async {
-        let apps = await AppInventory.scan()
+        let apps = await AppInventory.scan(measureSizes: false)
         for app in apps { byPath[app.url.path] = AppIdentifiers.of(app) }
     }
 

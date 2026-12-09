@@ -3,20 +3,25 @@ import Darwin
 
 public enum PathUtils {
     /// The real home directory of the current user (not a sandbox container).
-    public static var home: URL {
+    /// Resolved once: it is read for nearly every path the app checks, and it cannot change while running.
+    public static let home: URL = {
         if let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir {
             return URL(fileURLWithPath: String(cString: dir), isDirectory: true)
         }
         return FileManager.default.homeDirectoryForCurrentUser
-    }
+    }()
+
+    /// `home.path`, cached.
+    public static let homePath: String = home.path
+    private static let uidString = String(getuid())
 
     public static var library: URL { home.appendingPathComponent("Library", isDirectory: true) }
 
     /// Expands `~` and `$UID` placeholders.
     public static func expand(_ pattern: String) -> String {
         var result = pattern
-        if result == "~" { result = home.path } else if result.hasPrefix("~/") { result = home.path + result.dropFirst(1) }
-        result = result.replacingOccurrences(of: "$UID", with: String(getuid()))
+        if result == "~" { result = homePath } else if result.hasPrefix("~/") { result = homePath + result.dropFirst(1) }
+        if result.contains("$UID") { result = result.replacingOccurrences(of: "$UID", with: uidString) }
         return result
     }
 
@@ -90,6 +95,9 @@ public enum PathUtils {
 /// Locations the app writes its own data to.
 public enum AppPaths {
     public static let bundleIdentifier = "app.cleaner.Cleaner"
+
+    /// Path of `supportDirectory`, without the directory-creation side effect (for fast checks).
+    public static let supportPath: String = PathUtils.library.appendingPathComponent("Application Support/Cleaner").path
 
     public static var supportDirectory: URL {
         let url = PathUtils.library.appendingPathComponent("Application Support/Cleaner", isDirectory: true)

@@ -4,12 +4,14 @@ import Darwin
 /// A node of the disk usage tree. Files smaller than `DiskAnalyzer.fileNodeThreshold`
 /// are aggregated into their folder's `smallFilesSize` to keep memory bounded.
 public final class DiskNode: Identifiable, @unchecked Sendable, Hashable {
-    public let id = UUID()
+    // Identity is the object itself (`Identifiable` defaults to `ObjectIdentifier` for classes);
+    // a UUID per node cost time and memory on scans with hundreds of thousands of folders.
     public let name: String
     public let isDirectory: Bool
     public private(set) weak var parent: DiskNode?
     public internal(set) var size: Int64 = 0
-    public internal(set) var children: [DiskNode] = []
+    public internal(set) var children: [DiskNode] = [] { didSet { sortedCache = nil } }
+    private var sortedCache: [DiskNode]?
     public internal(set) var smallFilesSize: Int64 = 0
     public internal(set) var smallFilesCount: Int = 0
     public internal(set) var fileCount: Int = 0
@@ -28,7 +30,14 @@ public final class DiskNode: Identifiable, @unchecked Sendable, Hashable {
 
     public var url: URL { URL(fileURLWithPath: path) }
 
-    public var sortedChildren: [DiskNode] { children.sorted { $0.size > $1.size } }
+    /// Children, largest first. Cached because views ask for it on every redraw (the sunburst map
+    /// walks several levels on each hover); invalidated when children or their sizes change.
+    public var sortedChildren: [DiskNode] {
+        if let sortedCache { return sortedCache }
+        let sorted = children.sorted { $0.size > $1.size }
+        sortedCache = sorted
+        return sorted
+    }
 
     /// Removes this node from its parent, subtracting its size from every ancestor.
     public func detach() {
@@ -38,6 +47,7 @@ public final class DiskNode: Identifiable, @unchecked Sendable, Hashable {
         while let node = ancestor {
             node.size -= size
             node.fileCount -= fileCount
+            node.parent?.sortedCache = nil
             ancestor = node.parent
         }
         self.parent = nil
@@ -53,10 +63,12 @@ public final class DiskNode: Identifiable, @unchecked Sendable, Hashable {
         smallFilesCount = other.smallFilesCount
         size = other.size
         fileCount = other.fileCount
+        parent?.sortedCache = nil
         var ancestor = parent
         while let node = ancestor {
             node.size += delta
             node.fileCount += deltaCount
+            node.parent?.sortedCache = nil
             ancestor = node.parent
         }
     }

@@ -48,9 +48,10 @@ public struct CleanupExecutor: Sendable {
     public func execute(_ requests: [CleanupRequest], label: String) async -> CleanupReport {
         let session = await journal.newSession(label: label)
         var report = CleanupReport(session: session)
+        let openFiles = OpenFiles.Snapshot()
         for request in requests {
             if Task.isCancelled { break }
-            report.merge(await execute(request, session: session))
+            report.merge(await execute(request, session: session, openFiles: openFiles))
         }
         return report
     }
@@ -59,6 +60,8 @@ public struct CleanupExecutor: Sendable {
     public func execute(results: [RuleScanResult], selected: Set<String>, label: String) async -> CleanupReport {
         let session = await journal.newSession(label: label)
         var report = CleanupReport(session: session)
+        // One snapshot of open files for the whole cleanup; taking one per rule walks every process again.
+        var openFiles: OpenFiles.Snapshot?
         for result in results where result.blockedReason == nil {
             if Task.isCancelled { break }
             switch result.rule.action {
@@ -71,17 +74,17 @@ public struct CleanupExecutor: Sendable {
                 let request = CleanupRequest(items: items, ruleID: result.rule.id,
                                              permanently: result.rule.action == .delete,
                                              requiresRoot: result.rule.requiresRoot)
-                report.merge(await execute(request, session: session))
+                if openFiles == nil { openFiles = OpenFiles.Snapshot() }
+                report.merge(await execute(request, session: session, openFiles: openFiles ?? OpenFiles.Snapshot()))
             }
         }
         return report
     }
 
-    private func execute(_ request: CleanupRequest, session: String) async -> CleanupReport {
+    private func execute(_ request: CleanupRequest, session: String, openFiles: OpenFiles.Snapshot) async -> CleanupReport {
         var report = CleanupReport(session: session)
         var rootItems: [FileItem] = []
         let fm = FileManager.default
-        let openFiles = OpenFiles.Snapshot()
 
         for item in request.items {
             let verdict = SafetyGuard.check(item.url)

@@ -24,28 +24,47 @@ public actor Journal {
         let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d
     }()
 
+    /// Session ids start with this timestamp and are sorted as strings, so the format must not depend on
+    /// the user's locale or calendar (which can produce non-ASCII digits or a different year).
+    private let sessionFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = "yyyyMMdd-HHmmss"
+        return f
+    }()
+    /// Handle of the session file being written, kept open while a cleanup records many items.
+    private var openHandle: (session: String, handle: FileHandle)?
+
     public init(directory: URL = AppPaths.journalDirectory) {
         self.directory = directory
     }
 
     public func newSession(label: String) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyyMMdd-HHmmss"
-        let id = "\(formatter.string(from: Date()))-\(label)-\(UUID().uuidString.prefix(6))"
-        return id
+        closeHandle()
+        return "\(sessionFormatter.string(from: Date()))-\(label)-\(UUID().uuidString.prefix(6))"
     }
 
     public func record(_ entry: JournalEntry) {
-        let file = directory.appendingPathComponent("\(entry.session).jsonl")
         guard var data = try? encoder.encode(entry) else { return }
         data.append(0x0A)
-        if let handle = try? FileHandle(forWritingTo: file) {
-            defer { try? handle.close() }
+        if openHandle?.session != entry.session {
+            closeHandle()
+            let file = directory.appendingPathComponent("\(entry.session).jsonl")
+            if !FileManager.default.fileExists(atPath: file.path) {
+                try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                FileManager.default.createFile(atPath: file.path, contents: nil)
+            }
+            guard let handle = try? FileHandle(forWritingTo: file) else { return }
             _ = try? handle.seekToEnd()
-            try? handle.write(contentsOf: data)
-        } else {
-            try? data.write(to: file)
+            openHandle = (entry.session, handle)
         }
+        try? openHandle?.handle.write(contentsOf: data)
+    }
+
+    private func closeHandle() {
+        try? openHandle?.handle.close()
+        openHandle = nil
     }
 
     /// Sessions, newest first.
@@ -57,6 +76,7 @@ public actor Journal {
     }
 
     public func entries(session: String) -> [JournalEntry] {
+        if openHandle?.session == session { closeHandle() }
         let file = directory.appendingPathComponent("\(session).jsonl")
         guard let text = try? String(contentsOf: file, encoding: .utf8) else { return [] }
         return text.split(separator: "\n").compactMap { try? decoder.decode(JournalEntry.self, from: Data($0.utf8)) }
@@ -81,6 +101,7 @@ public actor Journal {
             }
         }
         if failed.isEmpty {
+            if openHandle?.session == session { closeHandle() }
             try? fm.removeItem(at: directory.appendingPathComponent("\(session).jsonl"))
             if restored > 0 { HistoryStore.markUndone(session: session) }
         }

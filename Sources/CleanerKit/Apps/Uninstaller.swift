@@ -77,6 +77,16 @@ public enum LeftoversScanner {
                 if let id = Bundle(url: url)?.bundleIdentifier { known.insert(id.lowercased()) }
             }
         }
+        // Every dot-prefix of the known ids ("com.foo", "com.foo.bar", …) so each entry is checked with a
+        // few set lookups instead of comparing it against every known id.
+        var knownPrefixes = Set<String>()
+        for id in known {
+            var prefix = ""
+            for part in id.split(separator: ".") {
+                prefix = prefix.isEmpty ? String(part) : prefix + "." + part
+                knownPrefixes.insert(prefix)
+            }
+        }
         let knownTeams = Set(installed.compactMap { $0.teamID?.lowercased() })
 
         var results: [RelatedFile] = []
@@ -98,7 +108,15 @@ public enum LeftoversScanner {
                     candidate = String(candidate.dropLast(ext.count))
                 }
                 // Installed if any known id equals or is a prefix of the candidate (or vice versa).
-                let installedMatch = known.contains { candidate == $0 || candidate.hasPrefix($0 + ".") || $0.hasPrefix(candidate + ".") }
+                // Known id equal to or a dot-prefix of the candidate:
+                var installedMatch = false
+                var prefix = ""
+                for part in candidate.split(separator: ".") {
+                    prefix = prefix.isEmpty ? String(part) : prefix + "." + part
+                    if known.contains(prefix) { installedMatch = true; break }
+                }
+                // …or the candidate is a dot-prefix of a known id.
+                if !installedMatch, knownPrefixes.contains(candidate) { installedMatch = true }
                 if installedMatch { continue }
                 // Team-prefixed group containers of installed vendors are kept.
                 if location.kind == .groupContainers, let team = lower.split(separator: ".").first, knownTeams.contains(String(team)) { continue }

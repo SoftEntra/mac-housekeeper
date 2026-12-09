@@ -66,25 +66,52 @@ public struct CleanerSettings: Codable, Sendable, Equatable {
 public enum SettingsStore {
     private static var url: URL { AppPaths.supportDirectory.appendingPathComponent("settings.json") }
     private static let lock = NSLock()
+    /// Last decoded settings and the file's modification time when they were read. Views and scanners
+    /// call `load()` often (for example once per app row); re-reading and decoding the file each time
+    /// is wasted work when another process has not changed it.
+    nonisolated(unsafe) private static var cached: (stamp: timespec, settings: CleanerSettings)?
 
     public static func load() -> CleanerSettings {
         lock.lock(); defer { lock.unlock() }
-        let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
-        guard let data = try? Data(contentsOf: url),
-              let settings = try? decoder.decode(CleanerSettings.self, from: data) else { return CleanerSettings() }
-        return settings
+        return loadLocked()
     }
 
     public static func save(_ settings: CleanerSettings) {
         lock.lock(); defer { lock.unlock() }
-        let encoder = JSONEncoder(); encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        if let data = try? encoder.encode(settings) { try? data.write(to: url, options: .atomic) }
+        saveLocked(settings)
     }
 
+    /// Reads, changes and writes the settings as one step, so concurrent updates are not lost.
     public static func update(_ change: (inout CleanerSettings) -> Void) {
-        var settings = load()
+        lock.lock(); defer { lock.unlock() }
+        var settings = loadLocked()
         change(&settings)
-        save(settings)
+        saveLocked(settings)
+    }
+
+    private static func stamp(_ path: String) -> timespec? {
+        var st = stat()
+        return stat(path, &st) == 0 ? st.st_mtimespec : nil
+    }
+
+    private static func loadLocked() -> CleanerSettings {
+        let file = url
+        guard let current = stamp(file.path) else { cached = nil; return CleanerSettings() }
+        if let cached, cached.stamp.tv_sec == current.tv_sec, cached.stamp.tv_nsec == current.tv_nsec {
+            return cached.settings
+        }
+        let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
+        guard let data = try? Data(contentsOf: file),
+              let settings = try? decoder.decode(CleanerSettings.self, from: data) else { return CleanerSettings() }
+        cached = (current, settings)
+        return settings
+    }
+
+    private static func saveLocked(_ settings: CleanerSettings) {
+        let encoder = JSONEncoder(); encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let file = url
+        guard let data = try? encoder.encode(settings), (try? data.write(to: file, options: .atomic)) != nil else { return }
+        if let current = stamp(file.path) { cached = (current, settings) } else { cached = nil }
     }
 }

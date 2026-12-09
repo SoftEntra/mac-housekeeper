@@ -157,11 +157,21 @@ struct BulkWalkerTests {
         let duBytes = (Int64(du.output.split(separator: "\t").first ?? "0") ?? 0) * 1024
         #expect(abs(Double(bulk - duBytes)) <= Double(duBytes) * 0.01 + 64 * 1024)
         let totals = BulkWalker.totals(url.path, rootDevice: nil, crossMounts: true)
-        #expect(totals.files == 301)
+        #expect(totals?.files == 301)
     }
 
-    @Test("Unreadable or missing folders yield zero, not a crash")
+    @Test("Unreadable or missing folders yield nil (so callers fall back), not a crash")
     func missing() {
-        #expect(BulkWalker.totals("/nonexistent-\(UUID().uuidString)", rootDevice: nil, crossMounts: false).files == 0)
+        #expect(BulkWalker.totals("/nonexistent-\(UUID().uuidString)", rootDevice: nil, crossMounts: false) == nil)
+        #expect(FileSizer.allocatedSize(of: URL(fileURLWithPath: "/nonexistent-\(UUID().uuidString)")) == 0)
+    }
+
+    @Test("An empty folder tree is measured by one walk and sizes to its folders only")
+    func emptyTree() {
+        let f = Fixture()
+        _ = f.dir("empty/a/b/c")
+        let totals = BulkWalker.totals(f.url("empty").path, rootDevice: nil, crossMounts: false)
+        #expect(totals?.files == 0)
+        #expect(totals?.bytes == 0)
     }
 }

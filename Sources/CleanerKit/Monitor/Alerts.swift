@@ -13,6 +13,7 @@ public actor AlertEvaluator {
     private var pressureSince: Date?
     private var hotProcessSince: [Int32: Date] = [:]
     private var knownLaunchItems: Set<String>?
+    private var lastLaunchItemsCheck = Date.distantPast
 
     public init() {}
 
@@ -49,16 +50,19 @@ public actor AlertEvaluator {
             alerts.append(Alert(id: "battery", title: "Battery health is \(health)%", body: "Your battery may need service soon."))
         }
 
-        // New login items.
-        let items = Set(await LaunchItemsScanner.scan().filter { $0.kind != .helper }.map(\.id))
-        if let known = knownLaunchItems {
-            let added = items.subtracting(known)
-            if !added.isEmpty {
-                alerts.append(Alert(id: "launch.\(added.sorted().joined())", title: "New background item added",
-                                    body: "\(Plural.count(added.count, "new item")) will start automatically. Review them in Login Items."))
+        // New launch agents/daemons: a cheap directory listing, at most every 5 minutes.
+        if now.timeIntervalSince(lastLaunchItemsCheck) >= 300 {
+            lastLaunchItemsCheck = now
+            let items = LaunchItemsScanner.plistIdentifiers()
+            if let known = knownLaunchItems {
+                let added = items.subtracting(known)
+                if !added.isEmpty {
+                    alerts.append(Alert(id: "launch.\(added.sorted().joined())", title: "New background item added",
+                                        body: "\(Plural.count(added.count, "new item")) will start automatically. Review them in Login Items."))
+                }
             }
+            knownLaunchItems = items
         }
-        knownLaunchItems = items
 
         return alerts.filter { alert in
             if let last = lastFired[alert.id], now.timeIntervalSince(last) < 3600 { return false }

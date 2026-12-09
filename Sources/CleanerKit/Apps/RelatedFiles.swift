@@ -124,7 +124,7 @@ public enum RelatedFilesFinder {
                 var confidence = ids.match(entry)
                 // Launch items whose program lives inside the app bundle.
                 if confidence == nil, [.launchAgents, .launchDaemons].contains(location.kind),
-                   LaunchPlist.programPath(full)?.hasPrefix(bundleURL.path) == true {
+                   LaunchPlist.programPath(full)?.hasPrefix(bundleURL.path + "/") == true {
                     confidence = .strong
                 }
                 guard let confidence, SafetyGuard.isAllowed(full), let item = FileItem.make(full) else { continue }

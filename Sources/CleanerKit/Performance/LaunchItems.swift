@@ -70,6 +70,19 @@ public enum LaunchItemsScanner {
         return items.sorted { ($0.kind.rawValue, $0.displayName) < ($1.kind.rawValue, $1.displayName) }
     }
 
+    /// Identifiers of the launch agent and daemon plists, read from disk only. Used to notice new
+    /// background items cheaply; unlike `scan()` it runs no tools and validates no signatures.
+    public static func plistIdentifiers() -> Set<String> {
+        let dirs = [PathUtils.library.appendingPathComponent("LaunchAgents").path, "/Library/LaunchAgents", "/Library/LaunchDaemons"]
+        var ids = Set<String>()
+        for dir in dirs {
+            for file in (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? [] where file.hasSuffix(".plist") {
+                ids.insert("\(dir)/\(file)")
+            }
+        }
+        return ids
+    }
+
     static func owningApp(of program: String) -> URL? {
         guard let range = program.range(of: ".app/") else { return nil }
         return URL(fileURLWithPath: String(program[..<range.lowerBound]) + ".app")

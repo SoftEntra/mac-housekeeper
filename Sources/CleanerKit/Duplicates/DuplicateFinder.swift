@@ -2,6 +2,13 @@ import Foundation
 import CryptoKit
 import Darwin
 
+/// Thread-safe counter for progress reporting from concurrent work.
+final class Counter64: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+    func increment() -> Int { lock.lock(); defer { lock.unlock() }; value += 1; return value }
+}
+
 /// A group of byte-identical files.
 public struct DuplicateGroup: Identifiable, Sendable, Hashable {
     public let id: String          // content hash
@@ -63,36 +70,70 @@ public struct DuplicateFinder: Sendable {
                 }
             }
             let sizeCandidates = bySize.values.filter { $0.count > 1 }
-            let totalCandidates = Double(max(sizeCandidates.reduce(0) { $0 + $1.count }, 1))
-            var processed = 0.0
+            let partialInput = sizeCandidates.flatMap { $0 }
+            let totalCandidates = Double(max(partialInput.count, 1))
 
-            // 2. Partial hash, 3. full hash.
+            // 2. Partial hash of every candidate, in parallel.
+            let partials = Self.parallelMap(partialInput) { item -> String? in
+                Self.partialHash(item.url, size: item.size)
+            } onProgress: { done in
+                progress?(0.1 + 0.4 * Double(done) / totalCandidates, "Comparing files…")
+            }
+            if Task.isCancelled { return [] }
+            // Key: size + partial hash, so files of different sizes never share a group.
+            var byPartial: [String: [FileItem]] = [:]
+            for (item, hash) in zip(partialInput, partials) {
+                guard let hash else { continue }
+                byPartial["\(item.size):\(hash)", default: []].append(item)
+            }
+
+            // 3. Full hash where the partial hash did not already cover the whole file.
             var groups: [DuplicateGroup] = []
-            for candidates in sizeCandidates {
-                if Task.isCancelled { return [] }
-                var byPartial: [String: [FileItem]] = [:]
-                for item in candidates {
-                    if let h = Self.partialHash(item.url, size: item.size) { byPartial[h, default: []].append(item) }
-                    processed += 1
-                    progress?(0.1 + 0.4 * processed / totalCandidates, item.name)
+            var needFull: [FileItem] = []
+            for (key, files) in byPartial where files.count > 1 {
+                if files[0].size <= Int64(Self.partialChunk * 2) {
+                    // Small files were hashed completely already.
+                    let hash = String(key.split(separator: ":").last ?? "")
+                    groups.append(DuplicateGroup(id: hash, size: files[0].size, files: files.sorted { $0.path < $1.path }))
+                } else {
+                    needFull += files
                 }
-                for partialGroup in byPartial.values where partialGroup.count > 1 {
-                    var byFull: [String: [FileItem]] = [:]
-                    if partialGroup[0].size <= Int64(Self.partialChunk * 2) {
-                        // Small files were hashed completely already.
-                        byFull = byPartial.filter { $0.value == partialGroup }
-                    } else {
-                        for item in partialGroup {
-                            if let h = Self.fullHash(item.url) { byFull[h, default: []].append(item) }
-                        }
-                    }
-                    for (hash, files) in byFull where files.count > 1 {
-                        groups.append(DuplicateGroup(id: hash, size: files[0].size, files: files.sorted { $0.path < $1.path }))
-                    }
-                }
+            }
+            let totalFull = Double(max(needFull.count, 1))
+            let fulls = Self.parallelMap(needFull) { Self.fullHash($0.url) } onProgress: { done in
+                progress?(0.5 + 0.5 * Double(done) / totalFull, "Verifying duplicates…")
+            }
+            if Task.isCancelled { return [] }
+            var byFull: [String: [FileItem]] = [:]
+            for (item, hash) in zip(needFull, fulls) {
+                guard let hash else { continue }
+                byFull["\(item.size):\(hash)", default: []].append(item)
+            }
+            for (key, files) in byFull where files.count > 1 {
+                let hash = String(key.split(separator: ":").last ?? "")
+                groups.append(DuplicateGroup(id: hash, size: files[0].size, files: files.sorted { $0.path < $1.path }))
             }
             progress?(1, "Done")
             return groups.sorted { $0.wastedBytes > $1.wastedBytes }
+    }
+
+    /// Maps `items` concurrently (bounded by the CPU count), preserving order. Reports progress about
+    /// every 2% so the UI is not flooded with updates.
+    static func parallelMap<T: Sendable, R: Sendable>(_ items: [T], _ transform: @Sendable (T) -> R?,
+                                                      onProgress: @Sendable (Int) -> Void) -> [R?] {
+        guard !items.isEmpty else { return [] }
+        let out = UnsafeMutableBufferPointer<R?>.allocate(capacity: items.count)
+        out.initialize(repeating: nil)
+        defer { out.deinitialize(); out.deallocate() }
+        nonisolated(unsafe) let base = out.baseAddress
+        let done = Counter64()
+        let step = max(1, items.count / 50)
+        DispatchQueue.concurrentPerform(iterations: items.count) { i in
+            base?[i] = autoreleasepool { transform(items[i]) }
+            let n = done.increment()
+            if n % step == 0 || n == items.count { onProgress(n) }
+        }
+        return Array(out)
     }
 
     /// SHA-256 of the first and last 64 KB (or the whole file when small).

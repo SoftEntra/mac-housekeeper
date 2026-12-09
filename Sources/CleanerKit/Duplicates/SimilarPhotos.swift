@@ -53,32 +53,61 @@ public struct SimilarPhotosFinder: Sendable {
     }
 
     public func scan(progress: ProgressHandler? = nil) async -> [SimilarGroup] {
-        var refs: [(PhotoRef, CGImage)] = []
         progress?(0, "Collecting photos…")
-        for url in folders.flatMap(Self.imageFiles(in:)) {
+        let files = folders.flatMap(Self.imageFiles(in:))
+        // Each photo is analysed as soon as its thumbnail is loaded and the thumbnail is dropped right
+        // away, so memory stays flat however many photos there are.
+        var analyzed: [Analyzed] = []
+        analyzed.reserveCapacity(files.count)
+        let chunk = 32
+        var index = 0
+        while index < files.count {
             if Task.isCancelled { return [] }
-            if let entry = Self.loadFile(url) { refs.append(entry) }
+            let batch = Array(files[index..<min(index + chunk, files.count)])
+            let slots = UnsafeMutableBufferPointer<Analyzed?>.allocate(capacity: batch.count)
+            slots.initialize(repeating: nil)
+            nonisolated(unsafe) let out = slots.baseAddress
+            DispatchQueue.concurrentPerform(iterations: batch.count) { i in
+                out?[i] = autoreleasepool { Self.analyzeFile(batch[i]) }
+            }
+            analyzed += slots.compactMap { $0 }
+            slots.deinitialize()
+            slots.deallocate()
+            index += batch.count
+            progress?(0.05 + 0.85 * Double(index) / Double(max(files.count, 1)), "Analyzing photos…")
         }
-        if includePhotosLibrary { refs += await Self.loadLibrary() }
-        refs.sort { ($0.0.date ?? .distantPast) < ($1.0.date ?? .distantPast) }
-
-        // Feature prints
-        var prints: [VNFeaturePrintObservation?] = []
-        for (index, entry) in refs.enumerated() {
+        if includePhotosLibrary {
             if Task.isCancelled { return [] }
-            prints.append(Self.featurePrint(entry.1))
-            refs[index].0.sharpness = Self.sharpness(entry.1)
-            progress?(0.1 + 0.8 * Double(index + 1) / Double(max(refs.count, 1)), "Analyzing photos…")
+            analyzed += Self.loadLibrary()
         }
+        analyzed.sort { ($0.ref.date ?? .distantPast) < ($1.ref.date ?? .distantPast) }
 
         progress?(1, "Done")
-        return Self.cluster(dates: refs.map(\.0.date), threshold: threshold, timeWindow: timeWindow) { a, b in
+        let prints = analyzed.map(\.print)
+        return Self.cluster(dates: analyzed.map(\.ref.date), threshold: threshold, timeWindow: timeWindow) { a, b in
             guard let pa = prints[a], let pb = prints[b] else { return .infinity }
             var d: Float = .infinity
             return (try? pa.computeDistance(&d, to: pb)) != nil ? d : .infinity
         }
-            .map { SimilarGroup(photos: $0.map { refs[$0].0 }) }
+            .map { SimilarGroup(photos: $0.map { analyzed[$0].ref }) }
             .sorted { $0.photos.count > $1.photos.count }
+    }
+
+    /// A photo with its feature print, ready for clustering (the thumbnail is no longer kept).
+    struct Analyzed: @unchecked Sendable {
+        var ref: PhotoRef
+        let print: VNFeaturePrintObservation?
+    }
+
+    static func analyze(_ ref: PhotoRef, _ image: CGImage) -> Analyzed {
+        var ref = ref
+        ref.sharpness = sharpness(image)
+        return Analyzed(ref: ref, print: featurePrint(image))
+    }
+
+    static func analyzeFile(_ url: URL) -> Analyzed? {
+        guard let (ref, image) = loadFile(url) else { return nil }
+        return analyze(ref, image)
     }
 
     /// Complete-linkage clustering: a photo joins a group only when it is within `threshold` of
@@ -132,8 +161,7 @@ public struct SimilarPhotosFinder: Sendable {
         var date: Date?
         if let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any],
            let original = exif[kCGImagePropertyExifDateTimeOriginal] as? String {
-            let f = DateFormatter(); f.dateFormat = "yyyy:MM:dd HH:mm:ss"
-            date = f.date(from: original)
+            date = exifDateFormatter.date(from: original)
         }
         date = date ?? (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate
         let name = url.lastPathComponent.lowercased()
@@ -145,12 +173,22 @@ public struct SimilarPhotosFinder: Sendable {
         return (ref, thumb)
     }
 
-    static func loadLibrary() async -> [(PhotoRef, CGImage)] {
+    /// EXIF dates are fixed-format ASCII; without a POSIX locale and Gregorian calendar, parsing
+    /// fails (or yields a wrong year) for users with other regional settings. Parsing is thread-safe.
+    static let exifDateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        return f
+    }()
+
+    static func loadLibrary() -> [Analyzed] {
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
         options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
         let assets = PHAsset.fetchAssets(with: options)
-        var results: [(PhotoRef, CGImage)] = []
+        var results: [Analyzed] = []
         let manager = PHImageManager.default()
         let requestOptions = PHImageRequestOptions()
         requestOptions.isSynchronous = true
@@ -166,7 +204,7 @@ public struct SimilarPhotosFinder: Sendable {
             let ref = PhotoRef(id: asset.localIdentifier, source: .library(localIdentifier: asset.localIdentifier),
                                date: asset.creationDate, pixelWidth: asset.pixelWidth, pixelHeight: asset.pixelHeight,
                                isScreenshot: asset.mediaSubtypes.contains(.photoScreenshot), byteSize: 0)
-            results.append((ref, image))
+            results.append(analyze(ref, image))
         }
         return results
     }
@@ -180,6 +218,9 @@ public struct SimilarPhotosFinder: Sendable {
         return request.results?.first
     }
 
+    /// Creating a Core Image context is expensive; one shared (thread-safe) context serves every photo.
+    static let ciContext = CIContext(options: [.workingColorSpace: NSNull()])
+
     /// Variance of a Laplacian-like edge response (higher = sharper).
     static func sharpness(_ image: CGImage) -> Float {
         let ci = CIImage(cgImage: image)
@@ -187,7 +228,7 @@ public struct SimilarPhotosFinder: Sendable {
               let avg = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: edges,
                                                                     kCIInputExtentKey: CIVector(cgRect: ci.extent)])?.outputImage else { return 0 }
         var pixel = [UInt8](repeating: 0, count: 4)
-        CIContext(options: [.workingColorSpace: NSNull()]).render(avg, toBitmap: &pixel, rowBytes: 4,
+        ciContext.render(avg, toBitmap: &pixel, rowBytes: 4,
                                                                    bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
                                                                    format: .RGBA8, colorSpace: nil)
         return Float(pixel[0]) + Float(pixel[1]) + Float(pixel[2])

@@ -268,17 +268,20 @@ public struct UpdateInstaller: Sendable {
         if ext == "zip" || ext == "" {
             let archive = work.appendingPathComponent("update.zip")
             try FileManager.default.moveItem(at: temp, to: archive)
-            _ = try await Shell.run("ditto", ["-x", "-k", archive.path, work.path])
+            let unzip = try await Shell.run("ditto", ["-x", "-k", archive.path, work.path])
+            guard unzip.succeeded else { throw ShellError.failed("Could not extract the update: \(unzip.error)") }
             newApp = findApp(in: work)
         } else if ext == "dmg" {
             let dmg = work.appendingPathComponent("update.dmg")
             try FileManager.default.moveItem(at: temp, to: dmg)
             let mount = work.appendingPathComponent("mnt")
-            _ = try await Shell.run("hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", mount.path, dmg.path])
+            let attach = try await Shell.run("hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", mount.path, dmg.path])
+            guard attach.succeeded else { throw ShellError.failed("Could not open the update disk image: \(attach.error)") }
             defer { _ = try? Shell.runSync("hdiutil", ["detach", mount.path, "-force"]) }
             if let app = findApp(in: mount) {
                 let copy = work.appendingPathComponent(app.lastPathComponent)
-                _ = try await Shell.run("ditto", [app.path, copy.path])
+                let copied = try await Shell.run("ditto", [app.path, copy.path])
+                guard copied.succeeded else { throw ShellError.failed("Could not copy the update: \(copied.error)") }
                 newApp = copy
             }
         } else {
@@ -295,8 +298,15 @@ public struct UpdateInstaller: Sendable {
         progress?(0.8, "Installing…")
         let wasRunning = RunningApps.isRunning(update.app.bundleID)
         if wasRunning { await RunningApps.quit(update.app.bundleID) }
-        try FileManager.default.trashItem(at: update.app.url, resultingItemURL: nil)
-        _ = try await Shell.run("ditto", [newApp.path, update.app.url.path])
+        var trashed: NSURL?
+        try FileManager.default.trashItem(at: update.app.url, resultingItemURL: &trashed)
+        let installed = try? await Shell.run("ditto", [newApp.path, update.app.url.path])
+        guard installed?.succeeded == true else {
+            // Put the old version back so a failed copy never leaves the user without the app.
+            try? FileManager.default.removeItem(at: update.app.url)
+            if let trashed = trashed as URL? { try? FileManager.default.moveItem(at: trashed, to: update.app.url) }
+            throw ShellError.failed("Could not install the update: \(installed?.error ?? "copy failed")")
+        }
         if wasRunning { _ = try? await Shell.run("open", [update.app.url.path]) }
         record(update)
         progress?(1, "Updated")

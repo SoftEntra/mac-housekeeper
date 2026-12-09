@@ -19,8 +19,8 @@ public enum SafetyGuard {
     ]
 
     /// Exact folders that may be cleaned *inside* but never removed themselves.
-    static var protectedExact: Set<String> {
-        let home = PathUtils.home.path
+    static let protectedExact: Set<String> = {
+        let home = PathUtils.homePath
         var set: Set<String> = ["/", "/Applications", "/Library", "/Users", "/Volumes", "/private", "/usr", "/usr/local",
                                 "/opt", "/opt/homebrew", "/private/var", "/private/tmp", "/tmp"]
         for sub in ["", "/Library", "/Library/Caches", "/Library/Logs", "/Library/Application Support",
@@ -30,10 +30,13 @@ public enum SafetyGuard {
             set.insert(home + sub)
         }
         return set
-    }
+    }()
+
+    /// Home-relative protected prefixes resolved to absolute paths once.
+    private static let protectedHomeAbsolute: [String] = protectedHomePrefixes.map { PathUtils.homePath + "/" + $0 }
 
     /// Path prefixes of the app's own data, which scanners must leave alone.
-    static var ownDataPrefixes: [String] { [AppPaths.supportDirectory.path] }
+    static let ownDataPrefixes: [String] = [AppPaths.supportPath]
 
     public enum Verdict: Equatable, Sendable {
         case allowed
@@ -51,9 +54,7 @@ public enum SafetyGuard {
         for prefix in protectedPrefixes where !isReceipt && (path == prefix || path.hasPrefix(prefix + "/")) {
             return .denied("System location")
         }
-        let home = PathUtils.home.path
-        for rel in protectedHomePrefixes {
-            let prefix = home + "/" + rel
+        for prefix in protectedHomeAbsolute {
             if path == prefix || path.hasPrefix(prefix + "/") {
                 return .denied("Protected user data")
             }

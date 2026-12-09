@@ -2,8 +2,10 @@ import Foundation
 
 /// A file or folder found by a scanner, with its on-disk (allocated) size.
 public struct FileItem: Identifiable, Hashable, Sendable, Codable {
-    public var id: String { url.path }
+    public var id: String { path }
     public let url: URL
+    /// `url.path`, stored: ids and selections use it constantly and `URL.path` re-decodes on each call.
+    public let path: String
     public let size: Int64
     public let modified: Date?
     public let accessed: Date?
@@ -11,13 +13,29 @@ public struct FileItem: Identifiable, Hashable, Sendable, Codable {
 
     public init(url: URL, size: Int64, modified: Date? = nil, accessed: Date? = nil, isDirectory: Bool = false) {
         self.url = url
+        self.path = url.path
         self.size = size
         self.modified = modified
         self.accessed = accessed
         self.isDirectory = isDirectory
     }
 
-    public var path: String { url.path }
+    private enum CodingKeys: String, CodingKey { case url, size, modified, accessed, isDirectory }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(url: try c.decode(URL.self, forKey: .url), size: try c.decode(Int64.self, forKey: .size),
+                  modified: try c.decodeIfPresent(Date.self, forKey: .modified),
+                  accessed: try c.decodeIfPresent(Date.self, forKey: .accessed),
+                  isDirectory: try c.decode(Bool.self, forKey: .isDirectory))
+    }
+
+    public static func == (l: FileItem, r: FileItem) -> Bool {
+        l.path == r.path && l.size == r.size && l.modified == r.modified && l.accessed == r.accessed
+            && l.isDirectory == r.isDirectory && l.url == r.url
+    }
+
+    public func hash(into hasher: inout Hasher) { hasher.combine(path); hasher.combine(size) }
     public var name: String { url.lastPathComponent }
 
     /// Builds an item by reading metadata and measuring the allocated size.

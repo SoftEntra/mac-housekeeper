@@ -63,11 +63,12 @@ public struct RuleEngine: Sendable {
         // Collect candidate paths first, then measure them concurrently.
         var candidates: [(URL, RuleTarget)] = []
         var seen = Set<String>()
+        let exclusions = Exclusions(rule.exclude + userExclusions)
         for target in rule.targets {
             for url in PathUtils.glob(target.path) {
                 let expanded: [URL] = (target.recursive ?? false) ? Self.filesUnder(url) : [url]
                 for candidate in expanded where seen.insert(candidate.path).inserted {
-                    guard !isExcluded(candidate.path, rule: rule), SafetyGuard.isAllowed(candidate) else { continue }
+                    guard !exclusions.contains(candidate.path), SafetyGuard.isAllowed(candidate) else { continue }
                     candidates.append((candidate, target))
                 }
             }
@@ -94,9 +95,19 @@ public struct RuleEngine: Sendable {
         return result
     }
 
-    private func isExcluded(_ path: String, rule: Rule) -> Bool {
-        (rule.exclude + userExclusions).contains { pattern in
-            PathUtils.matches(path, pattern: pattern) || path.hasPrefix(PathUtils.expand(pattern) + "/")
+    /// Exclusion patterns expanded once per rule scan instead of once per candidate path.
+    struct Exclusions {
+        private let globs: [String]
+        private let folderPrefixes: [String]
+
+        init(_ patterns: [String]) {
+            globs = patterns.flatMap { PathUtils.expandBraces(PathUtils.expand($0)) }
+            folderPrefixes = patterns.map { PathUtils.expand($0) + "/" }
+        }
+
+        func contains(_ path: String) -> Bool {
+            if globs.isEmpty { return false }
+            return globs.contains { fnmatch($0, path, 0) == 0 } || folderPrefixes.contains { path.hasPrefix($0) }
         }
     }
 

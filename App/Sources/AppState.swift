@@ -18,8 +18,25 @@ final class AppState {
     var pendingUninstall: URL?
     var toast: String?
     var undoAvailable = false
+    /// Junk total shown in the menu bar popover, with the time it was measured.
+    private(set) var menuBarJunk: (bytes: Int64, date: Date)?
+    private var menuBarJunkTask: Task<Void, Never>?
 
     private init() {}
+
+    /// Measures junk for the menu bar popover at most every 10 minutes. A junk scan walks many
+    /// folders, so running one each time the popover opens wastes CPU, disk and battery.
+    func refreshMenuBarJunk() {
+        if let last = menuBarJunk, Date().timeIntervalSince(last.date) < 600 { return }
+        guard menuBarJunkTask == nil else { return }
+        menuBarJunkTask = Task.detached(priority: .utility) {
+            let bytes = await JunkHealthCheck().run { _, _ in }.reclaimableBytes
+            await MainActor.run {
+                AppState.shared.menuBarJunk = (bytes, Date())
+                AppState.shared.menuBarJunkTask = nil
+            }
+        }
+    }
 
     func refreshEnvironment() {
         hasFullDiskAccess = Permissions.hasFullDiskAccess
@@ -71,6 +88,7 @@ final class AppState {
         if report.removedCount > 0 {
             HistoryStore.append(HistoryEvent(module: module, summary: summary, freedBytes: report.freedBytes,
                                              itemCount: report.removedCount, session: report.session))
+            menuBarJunk = nil
         }
         refreshEnvironment()
     }

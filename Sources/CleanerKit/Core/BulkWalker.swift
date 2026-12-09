@@ -26,14 +26,20 @@ enum BulkWalker {
     /// Calls `body` for every entry of the directory open at `fd`. Returns false when it can't be read.
     @discardableResult
     static func forEachEntry(fd: Int32, _ body: (Entry) -> Void) -> Bool {
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: bufferSize, alignment: 8)
+        defer { buffer.deallocate() }
+        return forEachEntry(fd: fd, buffer: buffer, body)
+    }
+
+    /// Same as `forEachEntry(fd:_:)`, reading into a caller-owned buffer of `bufferSize` bytes so a
+    /// recursive walk allocates it once instead of once per directory.
+    @discardableResult
+    static func forEachEntry(fd: Int32, buffer: UnsafeMutableRawPointer, _ body: (Entry) -> Void) -> Bool {
         var attrList = attrlist()
         attrList.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
         attrList.commonattr = attrgroup_t(UInt32(bitPattern: Int32(truncatingIfNeeded: ATTR_CMN_RETURNED_ATTRS))) | attrgroup_t(ATTR_CMN_NAME) | attrgroup_t(ATTR_CMN_DEVID)
             | attrgroup_t(ATTR_CMN_OBJTYPE) | attrgroup_t(ATTR_CMN_FLAGS) | attrgroup_t(ATTR_CMN_FILEID)
         attrList.fileattr = attrgroup_t(ATTR_FILE_LINKCOUNT) | attrgroup_t(ATTR_FILE_ALLOCSIZE)
-
-        let buffer = UnsafeMutableRawPointer.allocate(byteCount: bufferSize, alignment: 8)
-        defer { buffer.deallocate() }
 
         while true {
             let count = getattrlistbulk(fd, &attrList, buffer, bufferSize, 0)
@@ -85,19 +91,26 @@ enum BulkWalker {
     }
 
     /// Total allocated size of the tree under `path` (directories themselves are not counted).
-    static func totals(_ path: String, rootDevice: Int32?, crossMounts: Bool) -> Totals {
+    /// Returns nil when the top folder cannot be read with `getattrlistbulk` (callers then fall back to fts).
+    static func totals(_ path: String, rootDevice: Int32?, crossMounts: Bool) -> Totals? {
         let fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard fd >= 0 else { return Totals() }
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: bufferSize, alignment: 8)
+        defer { buffer.deallocate() }
         var totals = Totals()
         var seen = Set<UInt64>()
-        walk(fd: fd, rootDevice: rootDevice, crossMounts: crossMounts, totals: &totals, seen: &seen)
-        close(fd)
+        guard walk(fd: fd, buffer: buffer, rootDevice: rootDevice, crossMounts: crossMounts, totals: &totals, seen: &seen) else {
+            return nil
+        }
         return totals
     }
 
-    private static func walk(fd: Int32, rootDevice: Int32?, crossMounts: Bool, totals: inout Totals, seen: inout Set<UInt64>) {
+    @discardableResult
+    private static func walk(fd: Int32, buffer: UnsafeMutableRawPointer, rootDevice: Int32?, crossMounts: Bool,
+                             totals: inout Totals, seen: inout Set<UInt64>) -> Bool {
         var subdirs: [String] = []
-        forEachEntry(fd: fd) { e in
+        let readable = forEachEntry(fd: fd, buffer: buffer) { e in
             if e.isDirectory {
                 if (e.flags & UInt32(SF_DATALESS)) != 0 { return }
                 if !crossMounts, let rootDevice, e.device != rootDevice { return }
@@ -112,8 +125,9 @@ enum BulkWalker {
         for name in subdirs {
             let child = openat(fd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
             guard child >= 0 else { continue }
-            walk(fd: child, rootDevice: rootDevice, crossMounts: crossMounts, totals: &totals, seen: &seen)
+            walk(fd: child, buffer: buffer, rootDevice: rootDevice, crossMounts: crossMounts, totals: &totals, seen: &seen)
             close(child)
         }
+        return readable
     }
 }

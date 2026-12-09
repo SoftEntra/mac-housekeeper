@@ -12,7 +12,7 @@ final class UpdaterModel {
     func check() {
         phase = .scanning(progress: 0, message: "Finding apps…")
         Task {
-            let apps = await AppInventory.scan()
+            let apps = await AppInventory.scan(measureSizes: false)
             updates = await UpdateChecker().check(apps) { f, m in Task { @MainActor in self.phase = .scanning(progress: f, message: m) } }
             selection = Set(updates.filter { $0.source == .sparkle || $0.source == .homebrew }.map(\.id))
             phase = .results

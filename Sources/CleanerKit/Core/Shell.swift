@@ -57,20 +57,22 @@ public enum Shell {
         process.standardError = err
         process.standardInput = FileHandle.nullDevice
 
-        // Drain pipes concurrently to avoid deadlocks on large output.
+        let exited = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exited.signal() }
+        try process.run()
+
+        // Drain pipes concurrently to avoid deadlocks on large output. Started only after a successful
+        // launch: if `run()` throws, nobody ever closes the pipes and the readers would block forever.
         let outBox = DataBox(), errBox = DataBox()
         let group = DispatchGroup()
         group.enter(); DispatchQueue.global().async { outBox.data = out.fileHandleForReading.readDataToEndOfFile(); group.leave() }
         group.enter(); DispatchQueue.global().async { errBox.data = err.fileHandleForReading.readDataToEndOfFile(); group.leave() }
 
-        try process.run()
-        let deadline = Date().addingTimeInterval(timeout)
-        while process.isRunning {
-            if Date() > deadline {
-                process.terminate()
-                throw ShellError.timedOut(executable)
-            }
-            Thread.sleep(forTimeInterval: 0.05)
+        // Wait for exit without polling (polling added up to 50 ms to every command).
+        if exited.wait(timeout: .now() + timeout) == .timedOut {
+            process.terminate()
+            if exited.wait(timeout: .now() + 2) == .timedOut { kill(process.processIdentifier, SIGKILL) }
+            throw ShellError.timedOut(executable)
         }
         group.wait()
         return ShellResult(status: process.terminationStatus,

@@ -162,7 +162,7 @@ struct Uninstall: AsyncParsableCommand {
         let name = app.hasSuffix(".app") ? String(app.dropLast(4)) : app
         if app.hasSuffix(".app"), FileManager.default.fileExists(atPath: app), app.contains("/") {
             url = URL(fileURLWithPath: app)
-        } else if let found = await AppInventory.scan().first(where: {
+        } else if let found = await AppInventory.scan(measureSizes: false).first(where: {
             $0.name.caseInsensitiveCompare(name) == .orderedSame || $0.bundleID == app
                 || $0.url.deletingPathExtension().lastPathComponent.caseInsensitiveCompare(name) == .orderedSame
         }) {
@@ -373,7 +373,7 @@ struct Updates: AsyncParsableCommand {
     func run() async throws {
         // Status goes to stderr so `--json` output stays parseable.
         FileHandle.standardError.write(Data("Contacting: \(UpdateChecker.contactedHosts.joined(separator: ", "))\n".utf8))
-        let updates = await UpdateChecker().check(await AppInventory.scan())
+        let updates = await UpdateChecker().check(await AppInventory.scan(measureSizes: false))
         if output.json {
             printJSON(updates.map { ["app": $0.app.name, "current": $0.app.version, "new": $0.newVersion, "source": $0.source.rawValue] })
         } else {

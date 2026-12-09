@@ -47,17 +47,30 @@ public struct SmartCareCoordinator: Sendable {
         return report
     }
 
+    /// Returns `body`'s result, or a "Timed out" result once `timeout` passes. The work runs in its own
+    /// task so the caller is not held up: a task group would wait for the slow child to finish even
+    /// after being cancelled, because the file scanners do not check for cancellation mid-walk.
     static func withTimeout(_ timeout: Duration, id: String, title: String,
                             _ body: @escaping @Sendable () async -> CheckResult) async -> CheckResult {
-        await withTaskGroup(of: CheckResult?.self) { group in
-            group.addTask { await body() }
-            group.addTask {
-                try? await Task.sleep(for: timeout)
-                return nil
+        let timedOut = CheckResult(checkID: id, title: title, headline: "Timed out", error: "The check took too long.")
+        let work = Task { await body() }
+        let once = ResumeOnce()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<CheckResult, Never>) in
+                let timer = Task {
+                    try? await Task.sleep(for: timeout)
+                    guard !Task.isCancelled, once.claim() else { return }
+                    work.cancel()
+                    continuation.resume(returning: timedOut)
+                }
+                Task {
+                    let result = await work.value
+                    timer.cancel()
+                    if once.claim() { continuation.resume(returning: result) }
+                }
             }
-            let first = await group.next().flatMap { $0 }   // next() is CheckResult?? — flatten it
-            group.cancelAll()
-            return first ?? CheckResult(checkID: id, title: title, headline: "Timed out", error: "The check took too long.")
+        } onCancel: {
+            work.cancel()
         }
     }
 }

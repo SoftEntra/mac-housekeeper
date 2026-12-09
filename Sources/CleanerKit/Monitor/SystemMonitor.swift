@@ -69,9 +69,19 @@ public actor SystemMonitor {
         }
         (s.networkInPerSecond, s.networkOutPerSecond) = network()
         if includeProcesses { (s.topCPU, s.topMemory) = processes() }
-        s.battery = Self.battery()
+        s.battery = cachedBattery()
         s.uptime = ProcessInfo.processInfo.systemUptime
         return s
+    }
+
+    /// Battery details change slowly, and reading them copies the battery's whole registry entry.
+    private var batteryCache: (info: BatteryInfo?, date: Date)?
+
+    private func cachedBattery() -> BatteryInfo? {
+        if let cache = batteryCache, Date().timeIntervalSince(cache.date) < 20 { return cache.info }
+        let info = Self.battery()
+        batteryCache = (info, Date())
+        return info
     }
 
     // MARK: CPU
@@ -121,7 +131,9 @@ public actor SystemMonitor {
             let purgeable = UInt64(stats.purgeable_count) * page
             let external = UInt64(stats.external_page_count) * page
             // Matches Activity Monitor's "Memory Used" (app + wired + compressed).
-            let app = active + UInt64(stats.inactive_count) * page + UInt64(stats.speculative_count) * page - purgeable - external
+            // Saturating: the counters are sampled non-atomically, and an unsigned underflow would crash.
+            let resident = active + UInt64(stats.inactive_count) * page + UInt64(stats.speculative_count) * page
+            let app = resident > purgeable + external ? resident - purgeable - external : 0
             s.memoryUsed = min(s.memoryTotal, (active > 0 ? app : 0) + wired + compressed)
             s.memoryCompressed = compressed
         }

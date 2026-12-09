@@ -75,7 +75,16 @@ final class SpaceLensModel {
     }
 
     func removeSelected(state: AppState) {
-        let nodes = Array(selection)
+        // When a folder and something inside it are both selected, removing the folder covers both.
+        // Trashing the inner item as well would fail (it is already gone) and be reported as an error.
+        let nodes = selection.filter { node in
+            var ancestor = node.parent
+            while let a = ancestor {
+                if selection.contains(a) { return false }
+                ancestor = a.parent
+            }
+            return true
+        }
         let items = nodes.map { FileItem(url: $0.url, size: $0.size, isDirectory: $0.isDirectory) }
         phase = .working("Moving to Trash…")
         Task {

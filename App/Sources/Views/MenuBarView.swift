@@ -5,7 +5,7 @@ struct MenuBarView: View {
     @Environment(AppState.self) private var state
     @Environment(\.openWindow) private var openWindow
     @State private var model = MonitorModel.shared
-    @State private var junk: Int64?
+    private var junk: Int64? { state.menuBarJunk?.bytes }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -65,9 +65,7 @@ struct MenuBarView: View {
         .frame(width: 320)
         .onAppear { model.start() }
         .onDisappear { model.stop() }
-        .task {
-            junk = await JunkHealthCheck().run { _, _ in }.reclaimableBytes
-        }
+        .task { state.refreshMenuBarJunk() }
     }
 
     private func open(_ module: Module) {

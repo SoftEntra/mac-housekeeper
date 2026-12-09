@@ -28,6 +28,10 @@ public enum HistoryStore {
 
     public static func load() -> [HistoryEvent] {
         lock.lock(); defer { lock.unlock() }
+        return loadLocked()
+    }
+
+    private static func loadLocked() -> [HistoryEvent] {
         let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
         guard let data = try? Data(contentsOf: AppPaths.historyFile),
               let events = try? decoder.decode([HistoryEvent].self, from: data) else { return [] }
@@ -35,7 +39,8 @@ public enum HistoryStore {
     }
 
     public static func append(_ event: HistoryEvent) {
-        var events = load()
+        lock.lock(); defer { lock.unlock() }
+        var events = loadLocked()
         events.insert(event, at: 0)
         if events.count > maxEvents { events.removeLast(events.count - maxEvents) }
         save(events)
@@ -43,7 +48,8 @@ public enum HistoryStore {
 
     /// Marks every event of a cleanup session as undone.
     public static func markUndone(session: String) {
-        var events = load()
+        lock.lock(); defer { lock.unlock() }
+        var events = loadLocked()
         var changed = false
         for index in events.indices where events[index].session == session && !events[index].isUndone {
             events[index].undone = true
@@ -52,8 +58,8 @@ public enum HistoryStore {
         if changed { save(events) }
     }
 
+    /// Caller holds `lock`, so a load-change-save sequence cannot interleave with another one.
     private static func save(_ events: [HistoryEvent]) {
-        lock.lock(); defer { lock.unlock() }
         let encoder = JSONEncoder(); encoder.dateEncodingStrategy = .iso8601
         if let data = try? encoder.encode(events) { try? data.write(to: AppPaths.historyFile, options: .atomic) }
     }

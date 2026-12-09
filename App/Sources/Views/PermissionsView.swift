@@ -86,7 +86,7 @@ struct PermissionsView: View {
         loading = true
         let (grants, apps) = await Task.detached {
             let grants = AppPermissionsReader.read()
-            var apps = Dictionary(await AppInventory.scan().map { ($0.bundleID, $0) }, uniquingKeysWith: { a, _ in a })
+            var apps = Dictionary(await AppInventory.scan(measureSizes: false).map { ($0.bundleID, $0) }, uniquingKeysWith: { a, _ in a })
             // Apps outside the scanned folders (system apps such as Terminal, this app's own build) are
             // resolved through Launch Services so they show a name and icon instead of a bundle id.
             for client in Set(grants.map(\.client)) where apps[client] == nil && !client.hasPrefix("/") {
