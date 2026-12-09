@@ -1,0 +1,45 @@
+# System-wide junk. Requires the privileged helper.
+- id: system.caches
+  name: System Caches
+  category: system
+  description: Shared caches written by system services and installed software. Rebuilt automatically.
+  safety: review
+  requiresRoot: true
+  targets:
+    - path: /Library/Caches/*
+  exclude:
+    - /Library/Caches/com.apple.iconservices.store
+    - /Library/Caches/com.apple.amsengagementd.classicdatavault
+    - /Library/Caches/com.apple.aned
+
+- id: system.logs
+  name: System Logs
+  category: logs
+  description: Log files of installed software and rotated (archived) system logs. Live logs are never touched.
+  safety: review
+  requiresRoot: true
+  targets:
+    - path: /Library/Logs/*
+    - path: /private/var/log/*.gz
+    - path: /private/var/log/*.bz2
+  exclude:
+    - /Library/Logs/DiagnosticReports
+
+- id: system.crash-reports
+  name: System Crash Reports
+  category: logs
+  description: Crash and hang reports of system processes.
+  safety: safe
+  requiresRoot: true
+  targets:
+    - path: /Library/Logs/DiagnosticReports/*
+
+- id: system.tm-snapshots
+  name: Time Machine Local Snapshots
+  category: system
+  description: Local snapshots macOS keeps until it needs the space. Thinning frees "purgeable" space now. Your backups on the backup disk are not affected.
+  safety: review
+  action: command
+  command:
+    executable: tmutil
+    arguments: ["thinlocalsnapshots", "/", "999999999999", "4"]

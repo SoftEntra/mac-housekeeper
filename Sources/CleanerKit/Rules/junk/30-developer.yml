@@ -1,0 +1,158 @@
+# Developer junk. Most of it is rebuilt or re-downloaded on demand.
+- id: xcode.derived-data
+  name: Xcode Derived Data
+  category: developer
+  description: Build intermediates and indexes. Xcode regenerates them on the next build.
+  safety: safe
+  requiresAppClosed: com.apple.dt.Xcode
+  targets:
+    - path: ~/Library/Developer/Xcode/DerivedData/*
+
+- id: xcode.archives
+  name: Xcode Archives
+  category: developer
+  description: Archived app builds. Needed to symbolicate crash reports of shipped versions.
+  safety: expert
+  targets:
+    - path: ~/Library/Developer/Xcode/Archives/*
+
+- id: xcode.device-support
+  name: Xcode Device Support
+  category: developer
+  description: Debug symbols copied from connected devices. Re-copied when the device connects again.
+  safety: review
+  targets:
+    - path: ~/Library/Developer/Xcode/*DeviceSupport/*
+      minAgeDays: 90
+
+- id: xcode.simulator-caches
+  name: Simulator Caches
+  category: developer
+  description: Caches of iOS simulators.
+  safety: safe
+  targets:
+    - path: ~/Library/Developer/CoreSimulator/Caches/*
+
+- id: xcode.unavailable-simulators
+  name: Unavailable Simulators
+  category: developer
+  description: Simulators for runtimes that are no longer installed.
+  safety: safe
+  requiresTool: xcrun
+  action: command
+  command:
+    executable: xcrun
+    arguments: ["simctl", "delete", "unavailable"]
+    sizePaths: []
+
+- id: dev.homebrew
+  name: Homebrew Cache
+  category: developer
+  description: Downloaded bottles and old versions. Runs `brew cleanup -s`.
+  safety: safe
+  requiresTool: brew
+  action: command
+  command:
+    executable: brew
+    arguments: ["cleanup", "-s", "--prune=all"]
+    sizePaths: ["~/Library/Caches/Homebrew"]
+    timeoutSeconds: 900
+
+- id: dev.npm
+  name: npm Cache
+  category: developer
+  description: Package tarballs cached by npm. Re-downloaded when needed.
+  safety: safe
+  targets:
+    - path: ~/.npm/_cacache
+
+- id: dev.yarn
+  name: Yarn Cache
+  category: developer
+  description: Package cache of Yarn.
+  safety: safe
+  targets:
+    - path: ~/Library/Caches/Yarn/*
+    - path: ~/.yarn/berry/cache/*
+
+- id: dev.pnpm
+  name: pnpm Store (unreferenced)
+  category: developer
+  description: Removes packages no project references. Runs `pnpm store prune`.
+  safety: safe
+  requiresTool: pnpm
+  action: command
+  command:
+    executable: pnpm
+    arguments: ["store", "prune"]
+    sizePaths: ["~/Library/pnpm/store"]
+
+- id: dev.pip
+  name: pip Cache
+  category: developer
+  description: Downloaded Python wheels.
+  safety: safe
+  targets:
+    - path: ~/Library/Caches/pip/*
+
+- id: dev.cocoapods
+  name: CocoaPods Cache
+  category: developer
+  description: Downloaded pod sources.
+  safety: safe
+  targets:
+    - path: ~/Library/Caches/CocoaPods/*
+
+- id: dev.gradle
+  name: Gradle Caches
+  category: developer
+  description: Downloaded dependencies and build caches of Gradle.
+  safety: review
+  targets:
+    - path: ~/.gradle/caches/*
+
+- id: dev.go-build
+  name: Go Build Cache
+  category: developer
+  description: Compiled Go packages. Rebuilt automatically.
+  safety: safe
+  targets:
+    - path: ~/Library/Caches/go-build/*
+
+- id: dev.cargo
+  name: Cargo Registry Cache
+  category: developer
+  description: Downloaded crate archives.
+  safety: safe
+  targets:
+    - path: ~/.cargo/registry/cache/*
+
+- id: dev.jetbrains
+  name: JetBrains IDE Caches
+  category: developer
+  description: Indexes and caches of IntelliJ-based IDEs. Rebuilt on next launch.
+  safety: review
+  targets:
+    - path: ~/Library/Caches/JetBrains/*
+
+- id: dev.vscode
+  name: VS Code Caches
+  category: developer
+  description: Cached data of Visual Studio Code.
+  safety: safe
+  requiresAppClosed: com.microsoft.VSCode
+  targets:
+    - path: ~/Library/Application Support/Code/{Cache,CachedData,CachedExtensionVSIXs,Code Cache}/*
+
+- id: dev.docker
+  name: Docker Unused Data
+  category: developer
+  description: Stopped containers, dangling images and build cache. Runs `docker system prune -f`.
+  safety: review
+  requiresTool: docker
+  action: command
+  command:
+    executable: docker
+    arguments: ["system", "prune", "-f"]
+    sizePaths: []
+    timeoutSeconds: 900

@@ -1,0 +1,88 @@
+# User-level junk. Paths support ~, *, ?, {a,b}. See docs/features/README.md §S3.
+- id: user.caches
+  name: Application Caches
+  category: user
+  description: Temporary data apps keep to speed things up. Apps recreate it when needed. Caches of running apps are skipped.
+  safety: safe
+  targets:
+    - path: ~/Library/Caches/*
+  exclude:
+    - ~/Library/Caches/com.apple.*
+    - ~/Library/Caches/CloudKit
+    - ~/Library/Caches/Homebrew
+    - ~/Library/Caches/pip
+    - ~/Library/Caches/Yarn
+    - ~/Library/Caches/CocoaPods
+    - ~/Library/Caches/go-build
+    - ~/Library/Caches/Google/Chrome
+    - ~/Library/Caches/Firefox
+    - ~/Library/Caches/BraveSoftware
+    - ~/Library/Caches/Microsoft Edge
+    - ~/Library/Caches/Arc
+    - ~/Library/Caches/FamilyCircle
+    - ~/Library/Caches/GeoServices
+
+- id: user.caches.apple
+  name: Apple App Caches
+  category: user
+  description: Caches of Apple apps and services. Safe to remove, but some services re-download data afterwards.
+  safety: review
+  targets:
+    - path: ~/Library/Caches/com.apple.*
+  exclude:
+    - ~/Library/Caches/com.apple.Safari
+    - ~/Library/Caches/com.apple.bird
+    - ~/Library/Caches/com.apple.akd
+    - ~/Library/Caches/com.apple.nsurlsessiond
+    - ~/Library/Caches/com.apple.ap.adprivacyd
+    - ~/Library/Caches/com.apple.HomeKit
+    - ~/Library/Caches/com.apple.homed
+    - ~/Library/Caches/com.apple.containermanagerd
+    - ~/Library/Caches/com.apple.amsengagementd
+
+- id: user.container-caches
+  name: Sandboxed App Caches
+  category: user
+  description: Caches stored inside App Store and sandboxed app containers.
+  safety: safe
+  targets:
+    - path: ~/Library/Containers/*/Data/Library/Caches/*
+  exclude:
+    - ~/Library/Containers/com.apple.*
+
+- id: user.logs
+  name: User Logs
+  category: logs
+  description: Log files written by apps for troubleshooting. Not needed for normal use.
+  safety: safe
+  targets:
+    - path: ~/Library/Logs/*
+  exclude:
+    - ~/Library/Logs/DiagnosticReports
+
+- id: user.crash-reports
+  name: Crash Reports
+  category: logs
+  description: Reports created when an app crashes. Only useful when sending them to a developer.
+  safety: safe
+  targets:
+    - path: ~/Library/Logs/DiagnosticReports/*
+
+- id: user.saved-state
+  name: Saved Application State
+  category: user
+  description: Window positions apps restore on relaunch. Removing it only resets window layout.
+  safety: review
+  targets:
+    - path: ~/Library/Saved Application State/*.savedState
+      minAgeDays: 30
+
+- id: user.quicklook-thumbnails
+  name: Quick Look Thumbnails
+  category: user
+  description: Preview thumbnails cache. Rebuilt automatically.
+  safety: safe
+  action: command
+  command:
+    executable: qlmanage
+    arguments: ["-r", "cache"]

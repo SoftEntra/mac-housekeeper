@@ -1,0 +1,55 @@
+# Browser caches (cleanup module). History/cookies are handled by the Privacy module.
+- id: browser.safari.cache
+  name: Safari Cache
+  category: browser
+  description: Web content cached by Safari.
+  safety: safe
+  requiresAppClosed: com.apple.Safari
+  targets:
+    - path: ~/Library/Caches/com.apple.Safari/*
+    - path: ~/Library/Containers/com.apple.Safari/Data/Library/Caches/*
+
+- id: browser.chrome.cache
+  name: Chrome Cache
+  category: browser
+  description: Web content cached by Google Chrome.
+  safety: safe
+  requiresAppClosed: com.google.Chrome
+  targets:
+    - path: ~/Library/Caches/Google/Chrome/*
+
+- id: browser.firefox.cache
+  name: Firefox Cache
+  category: browser
+  description: Web content cached by Firefox.
+  safety: safe
+  requiresAppClosed: org.mozilla.firefox
+  targets:
+    - path: ~/Library/Caches/Firefox/Profiles/*/cache2
+
+- id: browser.edge.cache
+  name: Edge Cache
+  category: browser
+  description: Web content cached by Microsoft Edge.
+  safety: safe
+  requiresAppClosed: com.microsoft.edgemac
+  targets:
+    - path: ~/Library/Caches/Microsoft Edge/*
+
+- id: browser.brave.cache
+  name: Brave Cache
+  category: browser
+  description: Web content cached by Brave.
+  safety: safe
+  requiresAppClosed: com.brave.Browser
+  targets:
+    - path: ~/Library/Caches/BraveSoftware/*
+
+- id: browser.arc.cache
+  name: Arc Cache
+  category: browser
+  description: Web content cached by Arc.
+  safety: safe
+  requiresAppClosed: company.thebrowser.Browser
+  targets:
+    - path: ~/Library/Caches/Arc/*

@@ -1,0 +1,51 @@
+- id: trash.user
+  name: Trash
+  category: trash
+  description: Items in your Trash. Emptying is permanent.
+  safety: review
+  action: delete
+  targets:
+    - path: ~/.Trash/*
+
+- id: trash.volumes
+  name: Trash on External Drives
+  category: trash
+  description: Trash folders on connected drives. Emptying is permanent.
+  safety: review
+  action: delete
+  targets:
+    - path: /Volumes/*/.Trashes/$UID/*
+
+- id: downloads.installers
+  name: Old Installers in Downloads
+  category: downloads
+  description: Disk images and installer packages older than a week. Usually not needed once the app is installed.
+  safety: review
+  targets:
+    - path: ~/Downloads/*.{dmg,pkg,mpkg,iso}
+      minAgeDays: 7
+
+- id: mail.downloads
+  name: Mail Downloads
+  category: mail
+  description: Copies of attachments Mail saved when you opened them. The originals stay in your mailbox.
+  safety: safe
+  targets:
+    - path: ~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads/*
+
+- id: ios.backups
+  name: iPhone & iPad Backups
+  category: ios
+  description: Local device backups. Remove only if you have another backup (for example iCloud).
+  safety: expert
+  targets:
+    - path: ~/Library/Application Support/MobileSync/Backup/*
+
+- id: ios.firmware
+  name: iOS Software Updates
+  category: ios
+  description: Downloaded device firmware files. Downloaded again when needed.
+  safety: safe
+  targets:
+    - path: ~/Library/iTunes/*Software Updates/*.ipsw
+    - path: ~/Library/Group Containers/K36BKF7T3D.group.com.apple.configurator/Library/Caches/Firmware/*.ipsw
