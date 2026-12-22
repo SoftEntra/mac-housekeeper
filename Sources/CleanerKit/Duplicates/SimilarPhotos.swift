@@ -219,7 +219,8 @@ public struct SimilarPhotosFinder: Sendable {
     }
 
     /// Creating a Core Image context is expensive; one shared (thread-safe) context serves every photo.
-    static let ciContext = CIContext(options: [.workingColorSpace: NSNull()])
+    /// `nonisolated(unsafe)` because older SDKs (Xcode 16, used in CI) don't mark `CIContext` as `Sendable`.
+    nonisolated(unsafe) static let ciContext = CIContext(options: [.workingColorSpace: NSNull()])
 
     /// Variance of a Laplacian-like edge response (higher = sharper).
     static func sharpness(_ image: CGImage) -> Float {
