@@ -8,7 +8,7 @@ A free, open-source, privacy-first maintenance app for macOS. It cleans junk, fu
 
 > **Status:** all planned features (v0.1–v0.4) are implemented. Testing and hardening for v1.0 come next. Expect rough edges.
 
-**Website:** https://softentra.github.io/mac-housekeeper/
+**Download:** https://www.softentra.com/apps/mac-housekeeper (version 0.5.0, macOS 14+, not notarized yet) · **Project site:** https://softentra.github.io/mac-housekeeper/
 
 ![Mac Housekeeper: the Checkup screen](website/screenshots/smartCare.jpg)
 
