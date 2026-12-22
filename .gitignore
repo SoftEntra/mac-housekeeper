@@ -9,3 +9,12 @@ dist/
 *.dmg
 *.zip
 Config/Signing.local.xcconfig
+
+# Baseline screenshots that show data from the Mac they were taken on (see docs/design/baseline/README.md).
+docs/design/baseline/loginItems-*.jpg
+docs/design/baseline/extensions-*.jpg
+docs/design/baseline/permissions-*.jpg
+docs/design/baseline/history-*.jpg
+docs/design/baseline/monitor-*.jpg
+docs/design/baseline/maintenance-*.jpg
+docs/design/baseline/spaceLens-*.jpg

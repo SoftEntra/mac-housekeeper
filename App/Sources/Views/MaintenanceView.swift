@@ -9,7 +9,7 @@ struct MaintenanceView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ModuleHeader(title: "Maintenance", subtitle: "Honest fixes for common problems. Run them only when you need them.")
+            ModuleHeader(title: "Maintenance", subtitle: "Select the tasks you need. Review the details before running them.")
             if state.helperStatus != .enabled {
                 NoticeBanner(symbol: "person.badge.key", text: "Tasks marked Admin need the helper.", buttonTitle: "Install Helper") {
                     state.installHelper()
@@ -20,19 +20,22 @@ struct MaintenanceView: View {
                     TriStateToggle(state: selection.contains(task.id)) {
                         if selection.contains(task.id) { selection.remove(task.id) } else { selection.insert(task.id) }
                     }
+                    .accessibilityLabel(task.name)
                     .disabled(task.requiresHelper && state.helperStatus != .enabled)
-                    Image(systemName: task.symbol).font(.title2).frame(width: 32).foregroundStyle(.tint)
+                    GlyphTile(symbol: task.symbol, tint: .orange, size: 32)
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack {
+                        HStack(spacing: 6) {
                             Text(task.name).font(.headline)
-                            if task.requiresHelper { Text("Admin").font(.caption2).padding(.horizontal, 5).background(.quaternary, in: Capsule()) }
-                            if task.isDue { Text("Recommended").font(.caption2).foregroundStyle(Color.success) }
-                            if task.isRarelyNeeded { Text("Rarely needed").font(.caption2).foregroundStyle(Color.warning) }
+                            if task.requiresHelper { Tag(text: "Admin", symbol: "lock.fill") }
+                            if task.isDue { Tag(text: "Recommended", tint: .success) }
+                            if task.isRarelyNeeded { Tag(text: "Rarely needed", tint: .warning) }
                         }
                         Text(task.detail).foregroundStyle(.secondary)
                         Text(task.lastRun.map { "Last run \($0.relative)" } ?? "Never run").font(.caption).foregroundStyle(.secondary)
                         if let output = outputs[task.id] {
-                            Text(output.succeeded ? "✓ Done" : "✗ Failed (\(output.status))")
+                            Label(output.succeeded ? "Done" : "Failed (\(output.status))",
+                                  systemImage: output.succeeded ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                                .font(.callout.weight(.medium))
                                 .foregroundStyle(output.succeeded ? Color.success : Color.danger)
                             if !output.combined.isEmpty {
                                 Text(Self.tail(output.combined)).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
@@ -40,7 +43,7 @@ struct MaintenanceView: View {
                         }
                     }
                     Spacer()
-                    if running == task.id { ProgressView().controlSize(.small) }
+                    if running == task.id { ProgressView().controlSize(.small).accessibilityLabel("Running") }
                 }
                 .padding(.vertical, 6)
             }

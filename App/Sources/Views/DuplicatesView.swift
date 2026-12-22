@@ -37,7 +37,7 @@ final class DuplicatesModel {
     }
 
     func remove(state: AppState) {
-        guard DuplicateFinder.validate(selection, groups: groups) else { state.show("Each group must keep one copy."); return }
+        guard DuplicateFinder.validate(selection, groups: groups) else { state.show("Each group must keep one copy.", isError: true); return }
         var items = selectedItems
         if paranoid {
             items = items.filter { item in
@@ -74,6 +74,7 @@ struct DuplicatesView: View {
             case .results: results
             }
         }
+        .phaseTransition(model.phase)
         .navigationTitle("Duplicates")
     }
 
@@ -88,27 +89,32 @@ struct DuplicatesView: View {
                 }
                 .frame(width: 200)
                 .onChange(of: model.keepRule) { _, rule in model.selection = DuplicateFinder.autoSelect(model.groups, rule: rule) }
+                Button("New Scan") { model.phase = .intro }
                 Toggle("Verify byte-by-byte", isOn: $model.paranoid).help("Compare files again before removing them")
             }
             List {
                 ForEach(model.groups) { group in
-                    Section("\(ByteFormat.string(group.size)) × \(group.files.count)") {
+                    Section {
                         ForEach(group.files) { file in
                             HStack {
                                 TriStateToggle(state: model.selection.contains(file.id)) { model.toggle(file, in: group) }
                                 FileRow(url: file.url, size: file.size,
                                         subtitle: "\((file.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)"
                                             + (file.modified.map { " · modified \($0.relative)" } ?? ""))
-                                if !model.selection.contains(file.id) { Text("Keep").font(.caption).foregroundStyle(Color.success) }
+                                if !model.selection.contains(file.id) { Tag(text: "Keep", tint: .success, symbol: "checkmark") }
                             }
                         }
+                    } header: {
+                        GroupHeader(title: "\(group.files.count) identical copies", symbol: "doc.on.doc",
+                                    detail: "\(ByteFormat.string(group.size)) each")
                     }
                 }
             }
             .listStyle(.inset)
+            .overlay { if model.groups.isEmpty { ContentUnavailableView("No duplicate files found", systemImage: "doc.on.doc") } }
             ActionBar(selectedBytes: model.selectedItems.totalSize, selectedCount: model.selectedItems.count, actionTitle: "Move to Trash") {
-                Button("New Scan") { model.phase = .intro }
-            } action: { confirming = true }
+                confirming = true
+            }
         }
         .confirmRemoval(isPresented: $confirming, count: model.selectedItems.count, bytes: model.selectedItems.totalSize) {
             model.remove(state: state)
@@ -121,23 +127,28 @@ struct FolderPicker: View {
     @Binding var roots: [URL]
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            Text("Folders to scan").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             ForEach(roots, id: \.self) { url in
-                HStack {
-                    Image(systemName: "folder")
-                    Text((url.path as NSString).abbreviatingWithTildeInPath)
+                HStack(spacing: 8) {
+                    Image(systemName: "folder.fill").foregroundStyle(.tint)
+                    Text((url.path as NSString).abbreviatingWithTildeInPath).lineLimit(1).truncationMode(.middle).help(url.path)
                     Spacer()
                     Button { roots.removeAll { $0 == url } } label: { Label("Remove \(url.lastPathComponent)", systemImage: "minus.circle").labelStyle(.iconOnly) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless).foregroundStyle(.secondary)
                 }
+                .padding(.vertical, 2)
             }
-            Button("Add Folder…") {
+            if roots.isEmpty { Text("Add at least one folder.").font(.callout).foregroundStyle(Color.warning) }
+            Button {
                 let panel = NSOpenPanel()
                 panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = true
                 if panel.runModal() == .OK { roots += panel.urls.filter { !roots.contains($0) } }
-            }
+            } label: { Label("Add Folder…", systemImage: "plus") }
+            .buttonStyle(.borderless)
+            .padding(.top, 2)
         }
-        .padding(12)
+        .padding(14)
         .frame(width: 380)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10))
+        .modifier(Panel())
     }
 }

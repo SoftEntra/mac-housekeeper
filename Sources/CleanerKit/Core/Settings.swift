@@ -33,6 +33,8 @@ public struct CleanerSettings: Codable, Sendable, Equatable {
     public var lastMaintenanceRuns: [String: Date] = [:]
     public var lastSmartCare: Date?
     public var hasCompletedOnboarding = false
+    /// Short interface sounds for scans and cleanups. They also follow the system's interface sound setting.
+    public var playSounds = true
 
     public init() {}
 
@@ -59,6 +61,7 @@ public struct CleanerSettings: Codable, Sendable, Equatable {
         lastMaintenanceRuns = (try? c.decode([String: Date].self, forKey: .lastMaintenanceRuns)) ?? defaults.lastMaintenanceRuns
         lastSmartCare = try? c.decode(Date.self, forKey: .lastSmartCare)
         hasCompletedOnboarding = (try? c.decode(Bool.self, forKey: .hasCompletedOnboarding)) ?? false
+        playSounds = (try? c.decode(Bool.self, forKey: .playSounds)) ?? defaults.playSounds
     }
 }
 

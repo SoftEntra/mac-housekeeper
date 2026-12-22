@@ -6,17 +6,17 @@
 	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>Cleaner</string>
-	<key>CFBundleDisplayName</key><string>Cleaner</string>
+	<key>CFBundleName</key><string>Mac Housekeeper</string>
+	<key>CFBundleDisplayName</key><string>Mac Housekeeper</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key><string>$(MACOSX_DEPLOYMENT_TARGET)</string>
-	<key>NSHumanReadableCopyright</key><string>Cleaner is free software, licensed under the GNU GPL v3.</string>
-	<key>NSPhotoLibraryUsageDescription</key><string>Cleaner looks for similar photos in your library. Analysis happens on your Mac.</string>
-	<key>NSAppleEventsUsageDescription</key><string>Cleaner reads and removes legacy login items through System Events.</string>
-	<key>NSBluetoothAlwaysUsageDescription</key><string>Cleaner shows connected Bluetooth devices and their battery levels.</string>
+	<key>NSHumanReadableCopyright</key><string>Mac Housekeeper is free software, licensed under the GNU GPL v3.</string>
+	<key>NSPhotoLibraryUsageDescription</key><string>Mac Housekeeper looks for similar photos in your library. Analysis happens on your Mac.</string>
+	<key>NSAppleEventsUsageDescription</key><string>Mac Housekeeper reads and removes legacy login items through System Events.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key><string>Mac Housekeeper shows connected Bluetooth devices and their battery levels.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

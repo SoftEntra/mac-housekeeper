@@ -1,8 +1,21 @@
-# Cleaner
+# Mac Housekeeper
+
+[![Website](https://img.shields.io/badge/website-softentra.github.io%2Fmac--housekeeper-7b5cff)](https://softentra.github.io/mac-housekeeper/)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
 
 A free, open-source, privacy-first maintenance app for macOS. It cleans junk, fully uninstalls apps, visualizes disk usage, finds duplicates and similar photos, manages login items and keeps your Mac healthy. It has **no telemetry and no subscription, and nothing is deleted without your review**.
 
 > **Status:** all planned features (v0.1–v0.4) are implemented. Testing and hardening for v1.0 come next. Expect rough edges.
+
+**Website:** https://softentra.github.io/mac-housekeeper/
+
+![Mac Housekeeper: the Checkup screen](website/screenshots/smartCare.jpg)
+
+| | | |
+|---|---|---|
+| ![Checkup scanning](website/screenshots/smartCare-scanning.jpg) | ![System Junk](website/screenshots/junk.jpg) | ![Security Audit](website/screenshots/security.jpg) |
+| ![Maintenance](website/screenshots/maintenance.jpg) | ![System Monitor](website/screenshots/monitor.jpg) | ![Similar Photos](website/screenshots/similarPhotos.jpg) |
 
 ## Features
 
@@ -32,7 +45,7 @@ A free, open-source, privacy-first maintenance app for macOS. It cleans junk, fu
 - A hard-coded **protected-path list** (system, keychains, iCloud, Photos, Mail…) that no rule can override.
 - Apps must be **closed** before their data is cleaned.
 - Cleanup targets are **readable YAML rules** in [`Sources/CleanerKit/Rules`](Sources/CleanerKit/Rules).
-- The optional **admin helper** only runs a fixed list of tasks, re-validates every path and accepts only Cleaner itself as a client.
+- The optional **admin helper** only runs a fixed list of tasks, re-validates every path and accepts only Mac Housekeeper itself as a client.
 - **No telemetry.** The only network features are opt-in update checks and the speed test.
 
 ## Build
@@ -41,7 +54,7 @@ Requirements: macOS 14+, Xcode 16+, [XcodeGen](https://github.com/yonaskolb/Xcod
 
 ```sh
 brew install xcodegen
-make app      # → .build/xcode/Build/Products/Debug/Cleaner.app
+make app      # → .build/xcode/Build/Products/Debug/Mac Housekeeper.app
 make cli      # → .build/release/cleaner
 ```
 
@@ -72,4 +85,4 @@ Every listing command supports `--json`.
 
 ## License
 
-[GPL-3.0](LICENSE). Cleaner is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3.
+[GPL-3.0](LICENSE). Mac Housekeeper is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3.

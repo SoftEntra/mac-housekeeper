@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac Housekeeper — free, open-source Mac cleaner</title>
+<meta name="description" content="A free, open-source, privacy-first maintenance app for macOS. Clean junk, fully uninstall apps, map your disk, find duplicates and keep your Mac healthy. No telemetry, no subscription, and nothing is deleted without your review.">
+<meta property="og:title" content="Mac Housekeeper — free, open-source Mac cleaner">
+<meta property="og:description" content="Clean junk, uninstall apps completely, map your disk and keep your Mac healthy. Free, open source, no telemetry.">
+<meta property="og:image" content="assets/og-image.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0a2b">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-512.png">
+<style>
+:root {
+  --bg: #07061a;
+  --ink: #f4f2ff;
+  --ink-2: rgba(236, 232, 255, .72);
+  --ink-3: rgba(236, 232, 255, .52);
+  --glass: rgba(255, 255, 255, .06);
+  --glass-2: rgba(255, 255, 255, .1);
+  --line: rgba(255, 255, 255, .12);
+  --violet: #7b5cff;
+  --violet-2: #a08bff;
+  --cyan: #20c9f4;
+  --radius: 22px;
+  --max: 1180px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { animation: none !important; transition: none !important; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.wrap { width: min(var(--max), 100% - 40px); margin-inline: auto; }
+
+/* Scene: deep gradient with soft glows, like the app */
+.scene { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 15% 0%, rgba(110, 76, 255, .38), transparent 70%),
+    radial-gradient(50% 45% at 90% 12%, rgba(32, 201, 244, .2), transparent 70%),
+    radial-gradient(60% 50% at 70% 100%, rgba(229, 64, 140, .14), transparent 70%),
+    linear-gradient(180deg, #0f0b33 0%, #07061a 55%, #050414 100%); }
+
+/* Nav */
+nav { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px);
+  background: rgba(9, 7, 30, .62); border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; letter-spacing: -.01em; }
+.brand img { width: 30px; height: 30px; }
+nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+nav .links a { text-decoration: none; color: var(--ink-2); }
+nav .links a:hover { color: var(--ink); }
+@media (max-width: 760px) { nav .links { display: none; } nav .gh { margin-left: auto; } }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 999px; font-weight: 600; font-size: 16px;
+  text-decoration: none; border: 1px solid transparent; transition: transform .15s ease, background .2s ease, box-shadow .2s ease; cursor: pointer; }
+.btn:hover { transform: translateY(-1px); }
+.btn svg { width: 20px; height: 20px; flex: none; }
+.btn-primary { background: linear-gradient(180deg, #8a6dff, #5b3df0); box-shadow: 0 10px 34px rgba(110, 76, 255, .45), inset 0 1px 0 rgba(255,255,255,.3); color: #fff; }
+.btn-primary:hover { box-shadow: 0 14px 40px rgba(110, 76, 255, .6), inset 0 1px 0 rgba(255,255,255,.3); }
+.btn-glass { background: var(--glass-2); border-color: var(--line); color: var(--ink); }
+.btn-glass:hover { background: rgba(255,255,255,.16); }
+.gh { padding: 8px 14px; font-size: 14px; gap: 8px; }
+.gh .stars { padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--line); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.gh .stars:empty { display: none; }
+:focus-visible { outline: 2px solid var(--violet-2); outline-offset: 3px; }
+
+/* Hero */
+.hero { padding: 88px 0 40px; text-align: center; }
+.badge { display: inline-flex; gap: 8px; align-items: center; padding: 6px 14px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line);
+  font-size: 14px; color: var(--ink-2); }
+.badge b { color: #7cf5c0; font-weight: 600; }
+.hero-icon { width: 112px; height: 112px; margin: 28px auto 8px; filter: drop-shadow(0 18px 40px rgba(40, 110, 255, .45)); }
+h1 { font-size: clamp(42px, 7vw, 76px); line-height: 1.02; letter-spacing: -.035em; margin: 18px 0 18px; font-weight: 800; }
+h1 .grad { background: linear-gradient(90deg, #b9a8ff, #6fd8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lede { font-size: clamp(18px, 2.1vw, 21px); color: var(--ink-2); max-width: 720px; margin: 0 auto 34px; }
+.cta { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.meta { margin-top: 20px; font-size: 14px; color: var(--ink-3); }
+.hero-shot { margin: 64px auto 0; position: relative; max-width: 1100px; }
+.hero-shot::before { content: ""; position: absolute; inset: 8% 6% -4%; background: radial-gradient(closest-side, rgba(110, 76, 255, .55), transparent); filter: blur(40px); z-index: -1; }
+.hero-shot img { border-radius: 18px; box-shadow: 0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); }
+
+/* Sections */
+section { padding: 96px 0 0; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--violet-2); }
+h2 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.08; letter-spacing: -.03em; margin: 10px 0 14px; }
+.sub { color: var(--ink-2); max-width: 680px; margin: 0 0 40px; }
+.center { text-align: center; } .center .sub { margin-inline: auto; }
+
+/* Feature areas */
+.areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.area { background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; position: relative; overflow: hidden; }
+.area::after { content: ""; position: absolute; inset: auto -30% -60% auto; width: 220px; height: 220px; border-radius: 50%; background: var(--c); opacity: .16; filter: blur(50px); }
+.tile { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 16px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 100%, white 22%), var(--c)); box-shadow: 0 8px 22px color-mix(in srgb, var(--c) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.35); }
+.tile svg { width: 24px; height: 24px; color: #fff; }
+.area h3 { margin: 0 0 4px; font-size: 20px; letter-spacing: -.01em; }
+.area .tools { font-size: 13px; color: var(--ink-3); margin-bottom: 10px; }
+.area p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+
+/* Gallery */
+.gallery { display: grid; gap: 18px; }
+.viewer { position: relative; border-radius: 18px; overflow: hidden; background: #0b0926; border: 1px solid var(--line); aspect-ratio: 2136 / 1384; }
+.viewer img { width: 100%; height: 100%; object-fit: contain; transition: opacity .25s ease; cursor: zoom-in; }
+.viewer .nav-btn { position: absolute; top: 50%; translate: 0 -50%; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line);
+  background: rgba(10, 8, 34, .7); color: #fff; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(10px); }
+.viewer .prev { left: 14px; } .viewer .next { right: 14px; }
+.caption { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+.caption h3 { margin: 0; font-size: 20px; } .caption p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+.caption .count { color: var(--ink-3); font-size: 14px; font-variant-numeric: tabular-nums; }
+.thumbs { position: relative; display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: thin; }
+.thumbs button { flex: none; width: 150px; padding: 0; border-radius: 10px; overflow: hidden; border: 2px solid transparent; background: none; cursor: pointer; opacity: .6; transition: opacity .2s, border-color .2s; }
+.thumbs button:hover { opacity: .9; }
+.thumbs button[aria-current="true"] { opacity: 1; border-color: var(--violet-2); }
+.thumbs img { aspect-ratio: 16 / 10.4; object-fit: cover; object-position: left top; width: 100%; }
+
+/* Lightbox */
+dialog { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+dialog::backdrop { background: rgba(3, 2, 12, .88); backdrop-filter: blur(6px); }
+dialog img { max-width: 96vw; max-height: 94vh; border-radius: 12px; cursor: zoom-out; }
+
+/* Safety + open source */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+.card { background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); padding: 30px; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.checks li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; }
+.checks li::before { content: ""; width: 22px; height: 22px; margin-top: 2px; border-radius: 50%;
+  background: #2ecf8a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.checks b { display: block; }
+.checks span { color: var(--ink-2); font-size: 15.5px; }
+pre { margin: 0; background: #0a0822; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; overflow-x: auto;
+  font: 14px/1.7 ui-monospace, "SF Mono", Menlo, monospace; color: #dcd6ff; }
+pre .c { color: #7d76a8; }
+.card h3 { margin: 0 0 6px; font-size: 22px; } .card > p { color: var(--ink-2); margin: 0 0 20px; }
+
+.oss { text-align: center; padding: 64px 30px; margin-top: 96px; background:
+  radial-gradient(70% 90% at 50% 0%, rgba(110, 76, 255, .35), transparent 70%), var(--glass); }
+.oss p { color: var(--ink-2); max-width: 620px; margin: 0 auto 30px; }
+
+footer { padding: 56px 0 48px; color: var(--ink-3); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 28px; }
+footer a { color: var(--ink-2); text-decoration: none; } footer a:hover { color: var(--ink); }
+footer .fl { display: flex; gap: 22px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-gh" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.4l-5.7 3 1.1-6.4-4.6-4.5 6.4-.9Z"/></symbol>
+</svg>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/icon.svg" alt="" width="30" height="30">Mac Housekeeper</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#safety">Safety</a>
+      <a href="#get">Get it</a>
+    </div>
+    <a class="btn btn-glass gh" href="https://github.com/SoftEntra/mac-housekeeper" aria-label="Mac Housekeeper on GitHub">
+      <svg><use href="#i-gh"/></svg>GitHub<span class="stars" data-stars></span>
+    </a>
+  </div>
+</nav>
+
+<main id="top">
+  <header class="hero">
+    <div class="wrap">
+      <span class="badge"><b>Free &amp; open source</b> · GPL-3.0 · macOS 14+</span>
+      <img class="hero-icon" src="assets/icon.svg" alt="Mac Housekeeper app icon" width="112" height="112">
+      <h1>Keep your Mac<br><span class="grad">clean, fast and private</span></h1>
+      <p class="lede">One checkup finds junk, security risks, startup slowdowns, app leftovers and clutter. You review everything before it goes, it lands in the Trash first, and every cleanup can be undone.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/SoftEntra/mac-housekeeper/releases"><svg><use href="#i-dl"/></svg>Download</a>
+        <a class="btn btn-glass" href="https://github.com/SoftEntra/mac-housekeeper"><svg><use href="#i-gh"/></svg>View on GitHub</a>
+      </div>
+      <p class="meta">No telemetry · No subscription · No upsells</p>
+      <div class="hero-shot">
+        <img src="screenshots/smartCare.jpg" alt="Mac Housekeeper's Checkup screen: a sidebar of areas and a large Scan button" width="1800" height="1015">
+      </div>
+    </div>
+  </header>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="eyebrow">Everything in one place</div>
+      <h2>Seven areas, sixteen tools</h2>
+      <p class="sub">Start with a checkup, or go straight to the tool you need. Each one scans first, explains what it found, and changes nothing until you say so.</p>
+      <div class="areas">
+        <div class="area" style="--c:#6e4cff">
+          <div class="tile"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.6 4.6 2.6 6.9 7.5 7.5v1C14.6 11.1 12.6 13.4 12 18h-1c-.6-4.6-2.6-6.9-7.5-7.5v-1C8.4 8.9 10.4 6.6 11 2h1Zm6.5 12c.3 2 1.2 3 3.5 3.3v.4c-2.3.3-3.2 1.3-3.5 3.3h-.5c-.3-2-1.2-3-3.5-3.3v-.4c2.3-.3 3.2-1.3 3.5-3.3h.5Z"/></svg></div>
+          <h3>Checkup</h3><div class="tools">Smart Care</div>
+          <p>One scan across every area. Cleans only safe junk in one click; everything else is a recommendation. Optional scheduled scans.</p>
+        </div>
+        <div class="area" style="--c:#1fa86b">
+          <div class="tile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="14" r="5"/><circle cx="16.5" cy="7.5" r="3.5"/><circle cx="18" cy="16.5" r="2"/></svg></div>
+          <h3>Cleanup</h3><div class="tools">System Junk · Cloud Space</div>
+          <p>Caches, logs, old installers, Time Machine snapshots and developer junk from Xcode, Homebrew, npm, Docker and more. Free local copies of iCloud, Dropbox, Google Drive and OneDrive files.</p>
+        </div>
+        <div class="area" style="--c:#e5405e">
+          <div class="tile"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V5l-8-3Zm-1.2 13.6-3.4-3.4 1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg></div>
+          <h3>Protection</h3><div class="tools">Security Audit · Privacy · App Permissions</div>
+          <p>Persistence items, code signatures, shell profile injections and system protection status. Clear browser history and cookies per profile. See which apps use your camera, mic and screen.</p>
+        </div>
+        <div class="area" style="--c:#ec7a24">
+          <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4.2 17a9 9 0 1 1 15.6 0"/><path d="m12 13 4-4"/><circle cx="12" cy="13" r="1.4" fill="currentColor"/></svg></div>
+          <h3>Performance</h3><div class="tools">Login Items · Maintenance · System Monitor</div>
+          <p>Every launch agent and login item with signer and status. Flush DNS, reindex Spotlight, thin snapshots. Live CPU, memory, disk and network, plus a menu bar monitor.</p>
+        </div>
+        <div class="area" style="--c:#2d7bf0">
+          <div class="tile"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></div>
+          <h3>Applications</h3><div class="tools">Uninstaller · Updater · Extensions</div>
+          <p>Remove apps with every file they left behind, reset misbehaving apps and find leftovers. Opt-in update checks via Sparkle, the App Store, Homebrew and GitHub.</p>
+        </div>
+        <div class="area" style="--c:#1aa6b5">
+          <div class="tile"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2h7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg></div>
+          <h3>My Files</h3><div class="tools">Large &amp; Old Files · Duplicates · Similar Photos</div>
+          <p>Spotlight-powered search by size and last-opened date. Byte-identical duplicates by SHA-256. Similar photos grouped on-device with Vision — the best shot is always kept.</p>
+        </div>
+        <div class="area" style="--c:#7a5cf0">
+          <div class="tile"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 3.05V13h9.95A9 9 0 1 1 11 3.05Z"/><path d="M13 2.05A9 9 0 0 1 21.95 11H13V2.05Z" opacity=".75"/></svg></div>
+          <h3>Storage Map</h3><div class="tools">Space Lens</div>
+          <p>A fast, parallel disk scanner with an interactive sunburst map and list view. See what fills your disk and drill down to it.</p>
+        </div>
+        <div class="area" style="--c:#7d8597">
+          <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 8v4.5l3 2"/></svg></div>
+          <h3>History</h3><div class="tools">Undo</div>
+          <p>Every action is written to a journal on your Mac. Restore any cleanup with ⌘Z or from History.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots">
+    <div class="wrap">
+      <div class="eyebrow">Screenshots</div>
+      <h2>Built to feel at home on macOS</h2>
+      <p class="sub">Deep, lit scenes with frosted glass controls. Full keyboard and VoiceOver support, with Reduce Motion, Reduce Transparency and Increase Contrast respected throughout.</p>
+      <div class="gallery">
+        <div class="viewer">
+          <img id="shot" src="screenshots/smartCare.jpg" alt="">
+          <button class="nav-btn prev" type="button" aria-label="Previous screenshot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button class="nav-btn next" type="button" aria-label="Next screenshot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+        <div class="caption" aria-live="polite">
+          <div><h3 id="shot-title"></h3><p id="shot-text"></p></div>
+          <span class="count" id="shot-count"></span>
+        </div>
+        <div class="thumbs" id="thumbs" role="list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="safety">
+    <div class="wrap grid-2">
+      <div>
+        <div class="eyebrow">Safety first</div>
+        <h2>Nothing is removed until you choose</h2>
+        <p class="sub">Cleaners delete files on your Mac, so Mac Housekeeper is built around review and undo — and tells you plainly why each item is there.</p>
+      </div>
+      <div class="card">
+        <ul class="checks">
+          <li><div><b>Scan, review, then act</b><span>Scans never change anything. Only regenerable data is pre-selected.</span></div></li>
+          <li><div><b>Trash first, undo always</b><span>Everything goes to the Trash and is logged to a journal you can restore from.</span></div></li>
+          <li><div><b>Protected paths</b><span>A hard-coded list — system, keychains, iCloud, Photos, Mail — that no rule can override.</span></div></li>
+          <li><div><b>Readable rules</b><span>Every cleanup target is an open YAML rule, validated in CI.</span></div></li>
+          <li><div><b>Minimal admin helper</b><span>Runs only a fixed list of tasks, re-validates every path and accepts only Mac Housekeeper as a client.</span></div></li>
+          <li><div><b>No telemetry</b><span>The only network features are opt-in update checks and the speed test.</span></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="get">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">Get it</div>
+        <h2>Download or build it yourself</h2>
+        <p class="sub">Signed, notarized builds are published on <a href="https://github.com/SoftEntra/mac-housekeeper/releases">GitHub Releases</a>. Prefer to build from source? It takes a couple of minutes with Xcode.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Build the app</h3>
+          <p>Requires macOS 14+, Xcode 16+ and XcodeGen.</p>
+<pre><span class="c"># clone and build</span>
+git clone https://github.com/SoftEntra/mac-housekeeper.git
+cd mac-housekeeper
+brew install xcodegen
+make app
+<span class="c"># → .build/xcode/Build/Products/Debug/Mac Housekeeper.app</span></pre>
+        </div>
+        <div class="card">
+          <h3>Or use the command line</h3>
+          <p>The <code>cleaner</code> CLI shares the same engine. Every listing command supports <code>--json</code>.</p>
+<pre>make cli
+cleaner care                <span class="c"># checkup summary</span>
+cleaner junk --dry-run      <span class="c"># what would be cleaned</span>
+cleaner large --min 1G --older 6m
+cleaner dupes ~/Downloads
+cleaner security --level quick
+cleaner undo                <span class="c"># restore the last cleanup</span></pre>
+        </div>
+      </div>
+
+      <div class="card oss">
+        <div class="eyebrow">Open source</div>
+        <h2>Free software, made in the open</h2>
+        <p>Mac Housekeeper is licensed under GPL-3.0. Read the code, check the rules, report a bug or send a pull request.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/SoftEntra/mac-housekeeper"><svg><use href="#i-gh"/></svg>Star on GitHub<span class="stars" data-stars style="padding-left:10px;border-left:1px solid rgba(255,255,255,.3)"></span></a>
+          <a class="btn btn-glass" href="https://github.com/SoftEntra/mac-housekeeper/issues">Report an issue</a>
+          <a class="btn btn-glass" href="https://github.com/SoftEntra/mac-housekeeper/blob/main/CONTRIBUTING.md">Contribute</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Mac Housekeeper contributors · <a href="https://github.com/SoftEntra/mac-housekeeper/blob/main/LICENSE">GPL-3.0</a></span>
+    <div class="fl">
+      <a href="https://github.com/SoftEntra/mac-housekeeper">GitHub</a>
+      <a href="https://github.com/SoftEntra/mac-housekeeper/releases">Releases</a>
+      <a href="https://github.com/SoftEntra/mac-housekeeper/blob/main/SECURITY.md">Security</a>
+      <a href="https://github.com/SoftEntra/mac-housekeeper/blob/main/docs/features/README.md">Docs</a>
+    </div>
+  </div>
+</footer>
+
+<dialog id="lightbox" aria-label="Screenshot"><img alt=""></dialog>
+
+<script>
+const shots = [
+  ["smartCare", "Checkup", "One scan looks for junk, security risks, startup slowdowns, app problems and clutter."],
+  ["smartCare-scanning", "Checkup — scanning", "Each area reports its progress. Scans never change anything."],
+  ["smartCare-done", "Checkup — done", "Everything went to the Trash, so one click undoes it. Anything else worth a look is listed below."],
+  ["junk", "System Junk", "Caches, logs, leftovers and developer data that are safe to remove."],
+  ["cloud", "Cloud Space", "Remove local copies of cloud files and keep them in iCloud, Dropbox, Google Drive or OneDrive."],
+  ["security", "Security Audit", "Startup items, unsigned software, browser extensions, profiles and system protection."],
+  ["privacy", "Privacy", "Clear history, cookies and caches for each browser profile. Passwords are never selected by default."],
+  ["maintenance", "Maintenance", "Flush DNS, reindex Spotlight, thin snapshots and more — each with an honest description."],
+  ["monitor", "System Monitor", "Live CPU, memory pressure, disk and network, with the top processes."],
+  ["uninstaller", "Uninstaller", "Remove apps with every file they spread across your Library."],
+  ["updater", "Updater", "Check every app for updates from its own feed, the App Store, Homebrew or GitHub."],
+  ["largeFiles", "Large & Old Files", "Find the biggest files in your folders and when you last opened them."],
+  ["duplicates", "Duplicates", "Byte-identical copies, found by staged hashing. One copy in every group is always kept."],
+  ["similarPhotos", "Similar Photos", "Group bursts and near-duplicates on-device. The best shot of each group is kept."],
+  ["spaceLens", "Storage Map", "Choose a disk or drop a folder to map its contents by size."],
+  ["history", "History", "Every cleanup is logged on your Mac and can be undone."],
+];
+const img = document.getElementById("shot"), title = document.getElementById("shot-title"),
+      text = document.getElementById("shot-text"), count = document.getElementById("shot-count"),
+      thumbs = document.getElementById("thumbs"), box = document.getElementById("lightbox");
+let current = 0;
+shots.forEach(([file, name], i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.setAttribute("role", "listitem"); b.setAttribute("aria-label", name);
+  b.innerHTML = `<img src="screenshots/${file}.jpg" alt="" loading="lazy">`;
+  b.onclick = () => show(i);
+  thumbs.appendChild(b);
+});
+function show(i) {
+  current = (i + shots.length) % shots.length;
+  const [file, name, desc] = shots[current];
+  img.style.opacity = .2;
+  const next = new Image(); next.src = `screenshots/${file}.jpg`;
+  next.onload = () => { img.src = next.src; img.alt = `${name}: ${desc}`; img.style.opacity = 1; };
+  title.textContent = name; text.textContent = desc; count.textContent = `${current + 1} / ${shots.length}`;
+  [...thumbs.children].forEach((t, j) => t.setAttribute("aria-current", j === current));
+  // Scroll only the strip, never the page.
+  const t = thumbs.children[current];
+  if (t.offsetLeft < thumbs.scrollLeft || t.offsetLeft + t.offsetWidth > thumbs.scrollLeft + thumbs.clientWidth)
+    thumbs.scrollTo({ left: t.offsetLeft - (thumbs.clientWidth - t.offsetWidth) / 2, behavior: "smooth" });
+}
+document.querySelector(".prev").onclick = () => show(current - 1);
+document.querySelector(".next").onclick = () => show(current + 1);
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  const g = document.getElementById("screenshots").getBoundingClientRect();
+  if (!box.open && (g.bottom < 0 || g.top > innerHeight)) return;
+  if (e.key === "ArrowRight") show(current + 1);
+  if (e.key === "ArrowLeft") show(current - 1);
+});
+img.onclick = () => { box.querySelector("img").src = img.src; box.querySelector("img").alt = img.alt; box.showModal(); };
+box.onclick = () => box.close();
+show(0);
+
+// Live star count; the button still works if the API is unreachable or rate-limited.
+fetch("https://api.github.com/repos/SoftEntra/mac-housekeeper")
+  .then(r => r.ok ? r.json() : null)
+  .then(d => { if (d && typeof d.stargazers_count === "number") document.querySelectorAll("[data-stars]").forEach(s => {
+    s.innerHTML = `<svg width="13" height="13" style="vertical-align:-1px;margin-right:4px"><use href="#i-star"/></svg>${d.stargazers_count.toLocaleString()}`; }); })
+  .catch(() => {});
+</script>
+</body>
+</html>

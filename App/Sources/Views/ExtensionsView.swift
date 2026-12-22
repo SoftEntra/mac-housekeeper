@@ -14,10 +14,11 @@ struct ExtensionsView: View {
                 HStack {
                     Label(c.rawValue, systemImage: c.symbol)
                     Spacer()
-                    Text("\(items.filter { $0.category == c }.count)").foregroundStyle(.secondary)
+                    Text("\(items.filter { $0.category == c }.count)").monospacedDigit().foregroundStyle(.secondary)
                 }
                 .tag(c)
             }
+            .listStyle(.inset)
             .frame(minWidth: 220, maxWidth: 260)
 
             VStack(spacing: 0) {
@@ -36,8 +37,8 @@ struct ExtensionsView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack {
-                                        Text(item.name).lineLimit(1)
-                                        if item.isOrphan { Text("Orphaned").font(.caption2).foregroundStyle(Color.warning) }
+                                        Text(item.name).fontWeight(.medium).lineLimit(1).help(item.name)
+                                        if item.isOrphan { Tag(text: "Orphaned", tint: .warning) }
                                     }
                                     Text([item.owner, item.identifier].compactMap { $0 }.joined(separator: " · "))
                                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -48,7 +49,7 @@ struct ExtensionsView: View {
                                     Toggle("Enabled", isOn: Binding(get: { enabled }, set: { value in
                                         Task {
                                             let r = await ExtensionsScanner.setEnabled(item, enabled: value)
-                                            if !r.succeeded { state.show(r.combined) }
+                                            if !r.succeeded { state.show(r.combined, isError: true) }
                                             await load()
                                         }
                                     }))
@@ -73,7 +74,8 @@ struct ExtensionsView: View {
                 Task {
                     let report = await ExtensionsScanner.remove(item)
                     state.finished(report, module: .extensions, summary: "Removed \(item.name)")
-                    state.show(report.failures.isEmpty ? "Removed \(item.name)" : report.failures.first?.reason ?? "Something went wrong.")
+                    state.show(report.failures.isEmpty ? "Removed \(item.name)" : report.failures.first?.reason ?? "Something went wrong.",
+                               isError: !report.failures.isEmpty)
                     await load()
                 }
             }

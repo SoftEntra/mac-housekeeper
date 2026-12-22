@@ -40,6 +40,8 @@ struct PermissionsView: View {
                 } actions: {
                     Button("Open Privacy & Security") { Permissions.open(.privacy) }
                 }
+            } else if clients.isEmpty {
+                ContentUnavailableView("No matching apps", systemImage: "line.3.horizontal.decrease.circle", description: Text("Try a different permission or include recently used apps."))
             } else {
                 List(clients, id: \.self) { client in
                     let app = apps[client]
@@ -57,7 +59,7 @@ struct PermissionsView: View {
                                     Button("Reset Permission") {
                                         Task {
                                             let r = await AppPermissionsReader.reset(grant.service, bundleID: client)
-                                            state.show(r.succeeded ? "Reset \(grant.service.title) for \(app?.name ?? client)" : r.combined)
+                                            state.show(r.succeeded ? "Reset \(grant.service.title) for \(app?.name ?? client)" : r.combined, isError: !r.succeeded)
                                             await load()
                                         }
                                     }

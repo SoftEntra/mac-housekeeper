@@ -1,14 +1,14 @@
-# Contributing to Cleaner
+# Contributing to Mac Housekeeper
 
-Thanks for helping. Cleaner deletes files on people's Macs, so **safety comes before features**.
+Thanks for helping. Mac Housekeeper deletes files on people's Macs, so **safety comes before features**.
 
 ## Getting started
 
 ```sh
 brew install xcodegen
-make app        # generates Cleaner.xcodeproj and builds the app
+make app        # generates MacHousekeeper.xcodeproj and builds the app
 make cli        # builds the `cleaner` command-line tool
-open Cleaner.xcodeproj
+open MacHousekeeper.xcodeproj
 ```
 
 The Xcode project is generated from `project.yml` and is not committed. Edit `project.yml`, not the `.xcodeproj`.

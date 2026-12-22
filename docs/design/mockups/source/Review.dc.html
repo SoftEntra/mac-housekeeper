@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cleanup review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.w{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+.r{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.glass{background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.16);-webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%)}
+button,input{font:inherit;color:inherit}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#2CC08A;flex:none}
+a{color:#fff}a:hover{color:#C9FFE6}
+</style>
+</helmet>
+<div class="w" style="position: relative; width: 1160px; height: 810px; overflow: hidden; border-radius: 16px; background: radial-gradient(60% 55% at 50% 0%, #054A3C 0%, rgba(5,74,60,0) 72%), radial-gradient(50% 50% at 92% 8%, #0A3F4A 0%, rgba(10,63,74,0) 72%), radial-gradient(50% 55% at 60% 55%, #084638 0%, rgba(8,70,56,0) 72%), radial-gradient(45% 60% at 0% 50%, #053A2E 0%, rgba(5,58,46,0) 72%), radial-gradient(55% 45% at 80% 100%, #06302C 0%, rgba(6,48,44,0) 72%), #04201B">
+
+  <nav class="glass" aria-label="Areas" style="position: absolute; left: 8px; top: 8px; bottom: 8px; width: 236px; border-radius: 18px; box-sizing: border-box; padding: 16px 10px 10px; display: flex; flex-direction: column; gap: 2px">
+    <div aria-hidden="true" style="display: flex; gap: 8px; padding: 0 8px 18px">
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: #FF5F57"></span>
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: #FEBC2E"></span>
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: #28C840"></span>
+    </div>
+    <sc-for list="{{areas}}" as="item" hint-placeholder-count="7">
+      <a href="#" style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 11px; text-decoration: none; color: #fff; background: {{item.bg}}; box-shadow: {{item.ring}}">
+        <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, {{item.a}}, {{item.b}}); box-shadow: inset 0 1px 0 rgba(255,255,255,.35)">
+          <svg width="15" height="15" viewBox="0 0 24 24"><path d="{{item.d}}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </span>
+        <span style="flex: 1; font-size: 13px; font-weight: 600">{{item.name}}</span>
+        <span style="font-size: 12px; color: rgba(255,255,255,.74); font-variant-numeric: tabular-nums">{{item.badge}}</span>
+      </a>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <a href="#" style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 11px; text-decoration: none; color: #fff">
+      <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #8A9BB8, #51627E)">
+        <svg width="15" height="15" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v3.5h3.5M12 8v4l3 2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </span>
+      <span style="font-size: 13px; font-weight: 600">History</span>
+    </a>
+    <div class="glass" style="margin-top: 8px; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: none">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <svg width="34" height="34" viewBox="0 0 36 36" role="img" aria-label="Startup disk 82 percent used"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"></circle><circle cx="18" cy="18" r="14" fill="none" stroke="#5BE3AE" stroke-width="4" stroke-linecap="round" stroke-dasharray="72 88" transform="rotate(-90 18 18)"></circle></svg>
+        <div style="display: flex; flex-direction: column; gap: 1px">
+          <span style="font-size: 12px; font-weight: 600">Macintosh HD</span>
+          <span style="font-size: 11px; color: rgba(255,255,255,.74)">86.9 GB free of 494 GB</span>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: rgba(255,255,255,.74)"><span>Full Disk Access</span><span style="color: #7CF5C0; font-weight: 600">On</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: rgba(255,255,255,.74)"><span>Helper</span><span style="color: #7CF5C0; font-weight: 600">Installed</span></div>
+    </div>
+  </nav>
+
+  <main style="position: absolute; left: 252px; top: 0; right: 0; bottom: 0; padding: 14px 20px 0 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 12px; height: 34px">
+      <div class="glass" role="tablist" aria-label="Cleanup tools" style="display: flex; padding: 3px; border-radius: 999px; box-shadow: none">
+        <button role="tab" aria-selected="true" style="border: 0; padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18)">System Junk</button>
+        <button role="tab" aria-selected="false" style="border: 0; padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; background: transparent; color: rgba(255,255,255,.8)">Cloud Space</button>
+      </div>
+      <div style="flex: 1"></div>
+      <button class="glass" aria-label="Settings" style="width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: none">
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-2.3 1.3l-.3 2h-4l-.3-2a7.6 7.6 0 0 1-2.3-1.3l-1.9.7-2-3.4 1.6-1.2a7.7 7.7 0 0 1 0-3l-1.6-1.2 2-3.4 1.9.7a7.6 7.6 0 0 1 2.3-1.3l.3-2h4l.3 2a7.6 7.6 0 0 1 2.3 1.3l1.9-.7 2 3.4-1.6 1.2a7.7 7.7 0 0 1 0 3Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"></path></svg>
+      </button>
+    </div>
+
+    <div style="display: flex; align-items: flex-end; gap: 12px; padding: 0 4px">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+        <h1 class="r" style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.4px">System Junk</h1>
+        <span style="font-size: 14px; color: rgba(255,255,255,.74)">5.2 GB in 1,204 items. Safe items are already selected.</span>
+      </div>
+      <label class="glass" style="display: flex; align-items: center; gap: 7px; width: 200px; height: 30px; padding: 0 10px; border-radius: 9px; box-shadow: none; box-sizing: border-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 20 20" fill="none" stroke="rgba(255,255,255,.74)" stroke-width="2" stroke-linecap="round"></path></svg>
+        <input aria-label="Search items" placeholder="Search" style="flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 13px">
+      </label>
+      <button class="glass" style="height: 30px; padding: 0 12px; border-radius: 9px; font-size: 13px; box-shadow: none; display: flex; align-items: center; gap: 6px">Sort by size<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 4l3 3 3-3" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path></svg></button>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: flex; gap: 12px">
+      <ul class="glass" aria-label="Categories" style="list-style: none; margin: 0; width: 290px; flex: none; padding: 8px; border-radius: 18px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="7">
+          <li style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 10px; border-radius: 12px; background: {{c.bg}}; box-shadow: {{c.ring}}">
+            <sc-if value="{{c.plain}}" hint-placeholder-val="{{ true }}"><input type="checkbox" aria-label="{{c.name}}" checked="{{c.on}}"></sc-if>
+            <sc-if value="{{c.mixed}}" hint-placeholder-val="{{ false }}"><button role="checkbox" aria-checked="mixed" aria-label="{{c.name}}" style="flex: none; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px; background: #2CC08A; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 2px; border-radius: 1px; background: #fff"></span></button></sc-if>
+            <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, {{c.a}}, {{c.b}}); box-shadow: inset 0 1px 0 rgba(255,255,255,.35)">
+              <svg width="15" height="15" viewBox="0 0 24 24"><path d="{{c.d}}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+              <span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+              <span style="font-size: 11px; color: rgba(255,255,255,.74)">{{c.note}}</span>
+            </span>
+            <span style="font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums">{{c.size}}</span>
+          </li>
+        </sc-for>
+      </ul>
+
+      <section class="glass" aria-label="Developer data" style="position: relative; flex: 1; min-width: 0; border-radius: 18px; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid rgba(255,255,255,.08)">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+            <span class="r" style="font-size: 17px; font-weight: 700">Developer data</span>
+            <span style="font-size: 12px; color: rgba(255,255,255,.74)">1.6 GB in 38 items. Xcode, simulators and package caches.</span>
+          </span>
+          <label style="display: flex; align-items: center; gap: 7px; font-size: 13px"><input type="checkbox">Select all</label>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 4px 8px; display: flex; flex-direction: column">
+          <sc-for list="{{files}}" as="f" hint-placeholder-count="6">
+            <li style="display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 8px; border-radius: 10px; background: {{f.bg}}">
+              <input type="checkbox" aria-label="{{f.name}}" checked="{{f.on}}">
+              <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4.3l1.8 2H19A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5Z" fill="#6FD9F0" fill-opacity=".9"></path><path d="M3.5 9.5h17" stroke="#3FB6D2" stroke-width="1"></path></svg>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+                <span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.name}}</span>
+                <span style="font-size: 11px; color: rgba(255,255,255,.74); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.path}}</span>
+              </span>
+              <span style="flex: none; width: 64px; display: flex"><span style="font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; color: {{f.tagText}}; background: {{f.tagBg}}">{{f.tag}}</span></span>
+              <span style="flex: none; width: 68px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums">{{f.size}}</span>
+              <button aria-label="Why is this here?" style="flex: none; width: 24px; height: 24px; border: 0; padding: 0; border-radius: 50%; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="1.6"></circle><path d="M12 11v5.5M12 7.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"></path></svg></button>
+            </li>
+          </sc-for>
+        </ul>
+        <div role="dialog" aria-label="Why is this here?" class="glass" style="position: absolute; right: 10px; top: 166px; width: 268px; padding: 14px 16px; border-radius: 14px; background: rgba(12,40,36,.86); display: flex; flex-direction: column; gap: 6px">
+          <span aria-hidden="true" style="position: absolute; top: -6px; right: 22px; width: 11px; height: 11px; transform: rotate(45deg); background: rgba(12,40,36,.95); border-left: 1px solid rgba(255,255,255,.14); border-top: 1px solid rgba(255,255,255,.14)"></span>
+          <span style="font-size: 13px; font-weight: 700">iOS 17.5 device support</span>
+          <span style="font-size: 12px; line-height: 1.45; color: rgba(255,255,255,.8)">Debug symbols Xcode copied from an iPhone on iOS 17.5. Xcode copies them again the next time you connect a device on that version, which takes a few minutes.</span>
+          <span style="font-size: 12px; line-height: 1.45; color: #FFC982">Not selected: keep it if you still debug on iOS 17.5.</span>
+        </div>
+      </section>
+    </div>
+
+    <div style="height: 86px; display: flex; align-items: center; justify-content: center">
+      <div class="glass" style="display: flex; align-items: center; gap: 20px; padding: 10px 10px 10px 22px; border-radius: 999px; background: rgba(10,48,40,.72)">
+        <span style="display: flex; flex-direction: column; gap: 0">
+          <span class="r" style="font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums">4.5 GB selected</span>
+          <span style="font-size: 12px; color: rgba(255,255,255,.74)">1,162 items go to the Trash. You can undo this.</span>
+        </span>
+        <button class="r" style="border: 1px solid rgba(255,255,255,.35); padding: 11px 22px; border-radius: 999px; font-size: 15px; font-weight: 700; background: radial-gradient(circle at 50% 0%, rgba(255,255,255,.24), rgba(255,255,255,0) 70%), linear-gradient(180deg, #23A877, #0B7F5A); box-shadow: 0 6px 18px rgba(46,230,160,.3); text-shadow: 0 1px 1px rgba(0,0,0,.25)">Move to Trash</button>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1160,"height":810}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sel = 'Cleanup';
+    const areas = [
+      { name: 'Checkup', a: '#7E6BFF', b: '#4B2FD6', badge: '', d: 'M12 3.5c.5 4.4 2.6 6.5 7 7-4.4.5-6.5 2.6-7 7-.5-4.4-2.6-6.5-7-7 4.4-.5 6.5-2.6 7-7Z' },
+      { name: 'Cleanup', a: '#2CC08A', b: '#0B7F5A', badge: '5.2 GB', d: 'M4 14a5 5 0 1 0 10 0a5 5 0 1 0-10 0M14 6.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M16.5 17a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0' },
+      { name: 'Protection', a: '#F0567F', b: '#B81F4C', badge: '', d: 'M12 3 5 6v5.5c0 4.2 3 7.8 7 9.5 4-1.7 7-5.3 7-9.5V6ZM9 12l2.2 2.2L15.5 10' },
+      { name: 'Performance', a: '#F59A2A', b: '#B24E06', badge: '3', d: 'M4.5 17a8 8 0 1 1 15 0M12 13l3.5-4' },
+      { name: 'Applications', a: '#4C9BFF', b: '#1A5FD8', badge: '2 updates', d: 'M5 5h5v5H5ZM14 5h5v5h-5ZM5 14h5v5H5ZM14 14h5v5h-5Z' },
+      { name: 'My Files', a: '#25B5C6', b: '#087585', badge: '6.1 GB', d: 'M4 7.5A1.5 1.5 0 0 1 5.5 6H10l2 2h6.5A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z' },
+      { name: 'Storage Map', a: '#8C7CFF', b: '#5038E0', badge: '', d: 'M12 3a9 9 0 1 0 9 9M12 7.5a4.5 4.5 0 1 0 4.5 4.5M12 3v9h9' }
+    ].map((x) => ({ ...x, bg: x.name === sel ? 'rgba(255,255,255,.16)' : 'transparent', ring: x.name === sel ? 'inset 0 0 0 1px rgba(255,255,255,.18), 0 4px 14px rgba(0,0,0,.18)' : 'none' }));
+    const tile = (a, b, d) => ({ a, b, d });
+    const cats = [
+      ['User caches', '1.8 GB', 'All selected', true, tile('#FFAB40', '#FF6A00', 'M5 7h14M7 7v11a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V7M10 4h4')],
+      ['Developer data', '1.6 GB', '1.2 GB selected', 'mixed', tile('#4C9BFF', '#1A5FD8', 'M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14')],
+      ['Package caches', '760 MB', 'All selected', true, tile('#C98CFF', '#8B35F0', 'M4 8l8-4 8 4-8 4ZM4 8v8l8 4 8-4V8M12 12v8')],
+      ['System logs', '412 MB', 'All selected', true, tile('#AEB8C6', '#5E6878', 'M6 4h9l3 3v13H6ZM9 11h6M9 15h6')],
+      ['Browser caches', '296 MB', 'All selected', true, tile('#52AEFF', '#0A6CFF', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z')],
+      ['Mail downloads', '182 MB', 'Review first', false, tile('#6CCBFF', '#1C82F5', 'M4 6h16v12H4ZM4 7l8 6 8-6')],
+      ['Trash', '150 MB', 'Review first', false, tile('#A6ABB4', '#5A606A', 'M5 7h14M7 7l1 13h8l1-13M10 4h4')]
+    ].map(([name, size, note, on, t]) => ({ name, size, note, on: on === true, mixed: on === 'mixed', plain: on !== 'mixed', ...t, bg: name === 'Developer data' ? 'rgba(255,255,255,.14)' : 'transparent', ring: name === 'Developer data' ? 'inset 0 0 0 1px rgba(255,255,255,.16)' : 'none' }));
+    const safe = { tag: 'Safe', tagText: '#7CF5C0', tagBg: 'rgba(60,240,160,.14)' };
+    const review = { tag: 'Review', tagText: '#FFC982', tagBg: 'rgba(255,166,64,.16)' };
+    const files = [
+      ['DerivedData', '~/Library/Developer/Xcode/DerivedData', '880 MB', true, safe],
+      ['iOS 17.5 device support', '~/Library/Developer/Xcode/iOS DeviceSupport/17.5 (21F79)', '312 MB', false, review],
+      ['CoreSimulator caches', '~/Library/Developer/CoreSimulator/Caches', '164 MB', true, safe],
+      ['Xcode archives from 2023', '~/Library/Developer/Xcode/Archives/2023', '96 MB', false, review],
+      ['Swift Package Manager cache', '~/Library/Caches/org.swift.swiftpm', '58 MB', true, safe],
+      ['Gradle caches', '~/.gradle/caches/transforms-3', '41 MB', true, safe],
+      ['Documentation cache', '~/Library/Developer/Xcode/DocumentationCache', '24 MB', true, safe],
+      ['Xcode previews', '~/Library/Developer/Xcode/UserData/Previews', '12 MB', true, safe],
+      ['Simulator logs', '~/Library/Logs/CoreSimulator', '9 MB', true, safe]
+    ].map(([name, path, size, on, tag]) => ({ name, path, size, on, ...tag, bg: name.startsWith('iOS') ? 'rgba(255,255,255,.07)' : 'transparent' }));
+    return { areas, cats, files };
+  }
+}
+</script>
+</body>
+</html>

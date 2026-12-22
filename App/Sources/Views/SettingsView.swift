@@ -9,7 +9,7 @@ struct SettingsView: View {
             ScheduleSettings().tabItem { Label("Schedule", systemImage: "calendar") }
             PrivacySettings().tabItem { Label("Privacy", systemImage: "hand.raised") }
         }
-        .frame(width: 540, height: 420)
+        .frame(minWidth: 580, idealWidth: 620, minHeight: 470, idealHeight: 520)
     }
 }
 
@@ -47,9 +47,20 @@ private struct GeneralSettings: View {
                 }
             }
             Section("Menu Bar") {
-                Toggle("Show Cleaner in the menu bar", isOn: $menuBarEnabled)
+                Toggle("Show Mac Housekeeper in the menu bar", isOn: $menuBarEnabled)
                 Toggle("Alerts (low disk, memory pressure, busy apps, new login items)", isOn: $state.settings.monitorAlertsEnabled)
                 Stepper("Low disk alert below \(state.settings.lowDiskThresholdGB) GB", value: $state.settings.lowDiskThresholdGB, in: 1...200)
+            }
+            Section {
+                Toggle("Play sound effects", isOn: $state.settings.playSounds)
+                    .onChange(of: state.settings.playSounds) { _, on in if on { SoundPlayer.shared.preview(.scanFinished) } }
+            } header: {
+                Text("Sounds")
+            } footer: {
+                Text(SoundPlayer.systemAllowsInterfaceSounds
+                     ? "Short sounds when a scan or cleanup finishes."
+                     : "Sounds are off because “Play user interface sound effects” is off in System Settings › Sound.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Expert mode (show expert rules)", isOn: $state.settings.expertMode)
@@ -110,7 +121,7 @@ private struct ScheduleSettings: View {
     var body: some View {
         @Bindable var state = state
         Form {
-            Section("Smart Care") {
+            Section("Checkup") {
                 Picker("Scan automatically", selection: $state.settings.smartCareSchedule) {
                     Text("Never").tag(CleanerSettings.Schedule.off)
                     Text("Daily").tag(CleanerSettings.Schedule.daily)
@@ -119,13 +130,13 @@ private struct ScheduleSettings: View {
                 }
                 Toggle("Automatically clean safe junk after scheduled scans", isOn: $state.settings.autoCleanSafeJunk)
                     .help("Only items from 'safe' rules are cleaned. They go to the Trash.")
-                Toggle("Run in the background when Cleaner is closed", isOn: Binding(get: { state.agentEnabled },
+                Toggle("Run in the background when Mac Housekeeper is closed", isOn: Binding(get: { state.agentEnabled },
                                                                                      set: { state.setAgentEnabled($0) }))
                 Text("Scheduled scans send a notification with the results. They pause in Low Power Mode.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let last = state.settings.lastSmartCare {
-                LabeledContent("Last Smart Care", value: last.formatted(date: .abbreviated, time: .shortened))
+                LabeledContent("Last checkup", value: last.formatted(date: .abbreviated, time: .shortened))
             }
         }
         .formStyle(.grouped)
@@ -143,7 +154,7 @@ private struct PrivacySettings: View {
             Section("Network") {
                 Toggle("Check apps for updates", isOn: $state.settings.updateChecksEnabled)
                 Text("Contacts: \(UpdateChecker.contactedHosts.joined(separator: ", ")).").font(.caption).foregroundStyle(.secondary)
-                Text("Cleaner sends no telemetry and has no account.").font(.caption).foregroundStyle(.secondary)
+                Text("Mac Housekeeper sends no telemetry and has no account.").font(.caption).foregroundStyle(.secondary)
             }
             Section("Keep cookies for these sites") {
                 ForEach(state.settings.cookieAllowlist, id: \.self) { domain in

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Menu bar dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.w{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+.r{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.tile{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:16px}
+button{font:inherit;color:inherit}
+a{color:#fff}a:hover{color:#E4DEFF}
+</style>
+</helmet>
+<div class="w" style="position: relative; width: 520px; height: 620px; overflow: hidden; background: radial-gradient(70% 50% at 20% 90%, #3B2A63 0%, rgba(59,42,99,0) 70%), radial-gradient(60% 50% at 90% 30%, #1D4E6B 0%, rgba(29,78,107,0) 70%), linear-gradient(160deg, #1A1D2E, #2B2140)">
+  <div aria-hidden="true" style="height: 30px; display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 0 14px; background: rgba(20,20,30,.45); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); font-size: 13px; font-weight: 500">
+    <span style="display: flex; align-items: center; justify-content: center; width: 32px; height: 22px; border-radius: 6px; background: rgba(255,255,255,.24)">
+      <svg width="17" height="17" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M12 10.5q.5 3 3.5 3.5-3 .5-3.5 3.5-.5-3-3.5-3.5 3-.5 3.5-3.5Z" fill="#fff"></path></svg>
+    </span>
+    <svg width="17" height="17" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.3a9.5 9.5 0 0 1 13 0M8.6 15.6a5 5 0 0 1 6.8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"></path><circle cx="12" cy="19" r="1.6" fill="#fff"></circle></svg>
+    <span>Tue 22 Dec 9:41</span>
+  </div>
+
+  <section aria-label="Mac Housekeeper" style="position: absolute; top: 38px; right: 58px; width: 400px; box-sizing: border-box; padding: 16px; border-radius: 22px; background: rgba(24,20,44,.74); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(40px) saturate(160%); backdrop-filter: blur(40px) saturate(160%); display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <span aria-hidden="true" style="flex: none; width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #20C9F4, #0879E8 45%, #6740D9); box-shadow: inset 0 1px 0 rgba(255,255,255,.45)">
+        <svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M12 10.5q.5 3 3.5 3.5-3 .5-3.5 3.5-.5-3-3.5-3.5 3-.5 3.5-3.5Z" fill="#fff"></path></svg>
+      </span>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+        <span class="r" style="font-size: 16px; font-weight: 700">Your Mac is in good shape</span>
+        <span style="font-size: 12px; color: rgba(255,255,255,.74)">Last checkup 2 hours ago</span>
+      </span>
+      <button aria-label="Settings" style="width: 28px; height: 28px; border: 0; padding: 0; border-radius: 50%; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center">
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-2.3 1.3l-.3 2h-4l-.3-2a7.6 7.6 0 0 1-2.3-1.3l-1.9.7-2-3.4 1.6-1.2a7.7 7.7 0 0 1 0-3l-1.6-1.2 2-3.4 1.9.7a7.6 7.6 0 0 1 2.3-1.3l.3-2h4l.3 2a7.6 7.6 0 0 1 2.3 1.3l1.9-.7 2 3.4-1.6 1.2a7.7 7.7 0 0 1 0 3Z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"></path></svg>
+      </button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <a href="#" class="tile" style="text-decoration: none; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; font-weight: 600; color: rgba(255,255,255,.74)">Storage</span>
+        <span style="display: flex; align-items: center; gap: 10px">
+          <svg width="44" height="44" viewBox="0 0 44 44" role="img" aria-label="82 percent used"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="5"></circle><circle cx="22" cy="22" r="18" fill="none" stroke="#A89BFF" stroke-width="5" stroke-linecap="round" stroke-dasharray="93 113" transform="rotate(-90 22 22)"></circle></svg>
+          <span style="display: flex; flex-direction: column"><span class="r" style="font-size: 18px; font-weight: 700">86.9 GB</span><span style="font-size: 12px; color: rgba(255,255,255,.74)">free of 494 GB</span></span>
+        </span>
+      </a>
+      <a href="#" class="tile" style="text-decoration: none; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; font-weight: 600; color: rgba(255,255,255,.74)">Memory</span>
+        <span style="display: flex; align-items: center; gap: 10px">
+          <svg width="44" height="44" viewBox="0 0 44 44" role="img" aria-label="Memory pressure normal"><path d="M6 30a16 16 0 0 1 32 0" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="5" stroke-linecap="round"></path><path d="M6 30a16 16 0 0 1 13.2-15.8" fill="none" stroke="#5BE3AE" stroke-width="5" stroke-linecap="round"></path><circle cx="22" cy="30" r="3" fill="#fff"></circle><path d="M22 30l-6-9" stroke="#fff" stroke-width="2" stroke-linecap="round"></path></svg>
+          <span style="display: flex; flex-direction: column"><span class="r" style="font-size: 18px; font-weight: 700">Normal</span><span style="font-size: 12px; color: rgba(255,255,255,.74)">11.2 of 16 GB</span></span>
+        </span>
+      </a>
+      <a href="#" class="tile" style="text-decoration: none; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; font-weight: 600; color: rgba(255,255,255,.74)">CPU</span>
+        <span style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px">
+          <span style="display: flex; flex-direction: column"><span class="r" style="font-size: 18px; font-weight: 700">12%</span><span style="font-size: 12px; color: rgba(255,255,255,.74)">Mostly Xcode</span></span>
+          <svg width="60" height="34" viewBox="0 0 60 34" role="img" aria-label="CPU load over the last minute, mostly low"><path d="M0 28 6 26 12 27 18 20 24 24 30 12 36 22 42 25 48 21 54 26 60 24V34H0Z" fill="#FFA640" fill-opacity=".18"></path><path d="M0 28 6 26 12 27 18 20 24 24 30 12 36 22 42 25 48 21 54 26 60 24" fill="none" stroke="#FFB456" stroke-width="2" stroke-linejoin="round"></path></svg>
+        </span>
+      </a>
+      <a href="#" class="tile" style="text-decoration: none; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; font-weight: 600; color: rgba(255,255,255,.74)">Battery</span>
+        <span style="display: flex; align-items: center; gap: 10px">
+          <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="14" width="30" height="16" rx="4" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"></rect><rect x="8" y="17" width="21" height="10" rx="2" fill="#5BE3AE"></rect><path d="M38 19v6" stroke="rgba(255,255,255,.6)" stroke-width="2.5" stroke-linecap="round"></path></svg>
+          <span style="display: flex; flex-direction: column"><span class="r" style="font-size: 18px; font-weight: 700">87%</span><span style="font-size: 12px; color: rgba(255,255,255,.74)">Health 94%</span></span>
+        </span>
+      </a>
+      <a href="#" class="tile" style="text-decoration: none; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; font-weight: 600; color: rgba(255,255,255,.74)">Network</span>
+        <span style="display: flex; flex-direction: column; gap: 4px">
+          <span style="display: flex; align-items: center; gap: 6px"><svg width="12" height="12" viewBox="0 0 12 12" role="img" aria-label="Download"><path d="M6 1.5v8M2.5 6.5 6 10l3.5-3.5" fill="none" stroke="#7FB8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="r" style="font-size: 17px; font-weight: 700">24.1 Mb/s</span></span>
+          <span style="display: flex; align-items: center; gap: 6px"><svg width="12" height="12" viewBox="0 0 12 12" role="img" aria-label="Upload"><path d="M6 10.5v-8M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="#C3B8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-size: 13px; color: rgba(255,255,255,.8)">3.2 Mb/s</span></span>
+        </span>
+      </a>
+      <a href="#" class="tile" style="text-decoration: none; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; font-weight: 600; color: rgba(255,255,255,.74)">Protection</span>
+        <span style="display: flex; align-items: center; gap: 10px">
+          <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5.5c0 4.2 3 7.8 7 9.5 4-1.7 7-5.3 7-9.5V6Z" fill="#F0567F" fill-opacity=".22" stroke="#FF7FA0" stroke-width="1.5" stroke-linejoin="round"></path><path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span style="display: flex; flex-direction: column"><span class="r" style="font-size: 18px; font-weight: 700">No issues</span><span style="font-size: 12px; color: rgba(255,255,255,.74)">Checked Monday</span></span>
+        </span>
+      </a>
+    </div>
+
+    <div class="tile" style="display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; background: rgba(44,192,138,.14); border-color: rgba(92,227,174,.3)">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+        <span style="font-size: 14px; font-weight: 600">4.2 GB of junk to clean</span>
+        <span style="font-size: 12px; color: rgba(255,255,255,.74)">Safe caches and logs</span>
+      </span>
+      <button class="r" style="border: 1px solid rgba(255,255,255,.35); padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; background: linear-gradient(180deg, #23A877, #0B7F5A); text-shadow: 0 1px 1px rgba(0,0,0,.25)">Clean Junk</button>
+    </div>
+
+    <a href="#" style="display: flex; align-items: center; justify-content: center; height: 34px; border-radius: 10px; background: rgba(255,255,255,.08); font-size: 13px; font-weight: 600; text-decoration: none">Open Mac Housekeeper</a>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":520,"height":620}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

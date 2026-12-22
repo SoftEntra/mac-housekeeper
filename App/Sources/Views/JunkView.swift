@@ -94,6 +94,7 @@ struct JunkView: View {
                 results
             }
         }
+        .phaseTransition(model.phase)
         .navigationTitle("System Junk")
     }
 
@@ -118,16 +119,14 @@ struct JunkView: View {
                         Section {
                             ForEach(group) { result in ruleRow(result) }
                         } header: {
-                            HStack {
-                                Label(category.title, systemImage: category.symbol)
-                                Spacer()
-                                Text(ByteFormat.string(group.reduce(0) { $0 + $1.totalSize })).monospacedDigit()
-                            }
+                            GroupHeader(title: category.title, symbol: category.symbol,
+                                        detail: ByteFormat.string(group.reduce(0) { $0 + $1.totalSize }))
                         }
                     }
                 }
             }
             .listStyle(.inset)
+            .overlay { if model.results.isEmpty { ContentUnavailableView("No junk found in scanned locations", systemImage: "trash") } }
             ActionBar(selectedBytes: model.selectedBytes, selectedCount: model.selectedCount,
                       actionTitle: model.permanentSelected ? "Clean" : "Move to Trash") {
                 confirming = true
@@ -156,7 +155,7 @@ struct JunkView: View {
                     }
                 }
                 if result.items.count > 500 {
-                    Text("+ \(result.items.count - 500) more items").font(.caption).foregroundStyle(.secondary)
+                    Text("+ \(Plural.count(result.items.count - 500, "more item"))").font(.caption).foregroundStyle(.secondary)
                 }
             }
         } label: {
@@ -164,10 +163,12 @@ struct JunkView: View {
                 TriStateToggle(state: model.ruleState(result)) { model.toggle(result) }
                     .disabled(result.blockedReason != nil)
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack {
-                        Text(result.rule.name)
+                    HStack(spacing: 6) {
+                        Text(result.rule.name).fontWeight(.medium)
                         SafetyBadge(level: result.rule.safety)
-                        if result.rule.requiresRoot { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary).help("Needs the admin helper") }
+                        if result.rule.requiresRoot {
+                            Tag(text: "Admin", symbol: "lock.fill").help("Needs the admin helper")
+                        }
                     }
                     Text(result.blockedReason ?? result.rule.description)
                         .font(.caption).foregroundStyle(result.blockedReason == nil ? Color.secondary : Color.warning).lineLimit(2)

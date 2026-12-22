@@ -94,7 +94,7 @@ final class SpaceLensModel {
             selection = []
             version += 1
             saveCache()
-            state.finished(report, module: .spaceLens, summary: "Space Lens cleanup")
+            state.finished(report, module: .spaceLens, summary: "Storage Map cleanup")
             state.show("Moved \(Plural.count(report.removedCount, "item")) to the Trash (\(ByteFormat.string(report.freedBytes)))")
             phase = .results
         }
@@ -104,6 +104,7 @@ final class SpaceLensModel {
 struct SpaceLensView: View {
     @Environment(AppState.self) private var state
     @State private var model = SpaceLensModel()
+    @State private var targeted = false
     @State private var confirming = false
 
     var body: some View {
@@ -117,12 +118,24 @@ struct SpaceLensView: View {
             default: results
             }
         }
-        .navigationTitle("Space Lens")
+        .phaseTransition(model.phase)
+        .navigationTitle("Storage Map")
     }
 
     private var intro: some View {
         CenteredScroll { introContent }
-            .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            .background(IntroBackdrop(hue: Module.spaceLens.hue))
+            .overlay {
+                if targeted {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.accentColor.opacity(0.06))
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2.5, dash: [8, 6]))
+                    }
+                    .padding(12).allowsHitTesting(false)
+                }
+            }
+            .onDrop(of: [.fileURL], isTargeted: $targeted) { providers in
                 _ = providers.first?.loadObject(ofClass: URL.self) { url, _ in
                     if let url { Task { @MainActor in model.scan(url) } }
                 }
@@ -132,24 +145,31 @@ struct SpaceLensView: View {
 
     private var introContent: some View {
         VStack(spacing: 20) {
-            Image(systemName: Module.spaceLens.symbol).font(.system(size: 64, weight: .light)).foregroundStyle(.tint)
-            Text("See what takes up space").font(.largeTitle.weight(.semibold))
-            Text("Build an interactive map of a disk or folder, sorted by size.").font(.title3).foregroundStyle(.secondary)
+            ModuleArtwork(module: .spaceLens)
+            Text("See what takes up space").font(.hero).accessibilityAddTraits(.isHeader)
+            Text("Choose a disk or drop a folder here to map its contents by size.").font(.title3).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             VStack(spacing: 10) {
                 ForEach(model.volumes) { volume in
                     Button { model.scan(volume.url) } label: {
-                        HStack {
-                            Image(systemName: volume.url.path == "/" ? "internaldrive" : "externaldrive")
-                            VStack(alignment: .leading) {
-                                Text(volume.name).font(.headline)
-                                ProgressView(value: Double(volume.used), total: Double(max(volume.total, 1)))
-                                Text("\(ByteFormat.string(volume.used)) used · \(ByteFormat.string(volume.available)) free · \(ByteFormat.string(volume.purgeable)) purgeable")
+                        let used = Double(volume.used) / Double(max(volume.total, 1))
+                        HStack(spacing: 14) {
+                            GlyphTile(symbol: volume.url.path == "/" ? "internaldrive.fill" : "externaldrive.fill", tint: .teal, size: 40)
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(volume.name).font(.headline)
+                                    Spacer()
+                                    Text("\(ByteFormat.string(volume.available)) free").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                                }
+                                CapacityBar(fraction: used, tint: used > 0.9 ? .red : .teal, height: 6)
+                                Text("\(ByteFormat.string(volume.used)) used of \(ByteFormat.string(volume.total)) · \(ByteFormat.string(volume.purgeable)) purgeable")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
+                            Image(systemName: "chevron.right").font(.callout.weight(.semibold)).foregroundStyle(.tertiary)
                         }
-                        .frame(width: 380).padding(10)
+                        .frame(width: 440).padding(15)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(ReviewStyle(tint: .teal))
                     // A ProgressView inside a button label hides the button from VoiceOver; describe it explicitly.
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(volume.name)
@@ -158,15 +178,18 @@ struct SpaceLensView: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { model.scan(volume.url) }
                 }
-                HStack {
-                    Button("Scan Home Folder") { model.scan(PathUtils.home) }
-                    Button("Choose Folder…") {
+                HStack(spacing: 10) {
+                    Button { model.scan(PathUtils.home) } label: { Label("Scan Home Folder", systemImage: "house") }
+                    Button {
                         let panel = NSOpenPanel()
                         panel.canChooseDirectories = true
                         panel.canChooseFiles = false
                         if panel.runModal() == .OK, let url = panel.url { model.scan(url) }
-                    }
+                    } label: { Label("Choose Folder…", systemImage: "folder") }
                 }
+                .controlSize(.large)
+                .buttonBorderShape(.capsule)
+                .padding(.top, 4)
             }
         }
         .padding(40)
@@ -177,11 +200,23 @@ struct SpaceLensView: View {
         return VStack(spacing: 0) {
             HStack {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 2) {
                         ForEach(model.breadcrumbs) { node in
-                            Button(node.parent == nil ? node.path : node.name) { model.current = node; model.hovered = nil }
-                                .buttonStyle(.link)
-                            if node !== model.breadcrumbs.last { Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }
+                            let isLast = node === model.breadcrumbs.last
+                            Button {
+                                model.current = node; model.hovered = nil
+                            } label: {
+                                Label(node.parent == nil ? node.path : node.name,
+                                      systemImage: node.parent == nil ? "internaldrive" : "folder.fill")
+                                    .lineLimit(1)
+                                    .fontWeight(isLast ? .semibold : .regular)
+                                    .padding(.horizontal, 8).padding(.vertical, 4)
+                                    .background(isLast ? Color.accentColor.opacity(0.12) : Color.clear, in: Capsule())
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(isLast ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                            if !isLast { Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary) }
                         }
                     }
                 }
@@ -201,7 +236,9 @@ struct SpaceLensView: View {
                 Button("Rescan") { model.scan(model.target, fresh: true) }
                 Button("New Scan") { model.phase = .intro }
             }
-            .padding(.horizontal, 20).padding(.vertical, 10)
+            .padding(.horizontal, Metrics.gutter).padding(.vertical, 10)
+            .background(HeaderBackdrop(hue: Module.spaceLens.hue))
+            Divider()
 
             if let current = model.current {
                 HSplitView {
@@ -242,13 +279,13 @@ struct DiskChildrenList: View {
         let _ = model.version
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(model.hovered?.name ?? node.name).font(.headline).lineLimit(1).truncationMode(.middle)
+                Text(model.hovered?.name ?? node.name).font(.title3.weight(.semibold)).lineLimit(1).truncationMode(.middle)
                 let shown = model.hovered ?? node
                 Text(shown.isDirectory ? "\(ByteFormat.string(shown.size)) · \(Plural.count(shown.fileCount, "file"))"
                                        : "\(ByteFormat.string(shown.size)) · File")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondary).monospacedDigit()
             }
-            .padding(12)
+            .padding(14)
             List {
                 ForEach(node.sortedChildren) { child in
                     HStack {
@@ -256,9 +293,10 @@ struct DiskChildrenList: View {
                             .disabled(!SafetyGuard.isAllowed(child.url))
                         Image(systemName: child.isDirectory ? "folder.fill" : "doc.fill")
                             .foregroundStyle(child.isInaccessible ? Color.warning : (child.isDirectory ? Color.accentColor : Color.secondary))
-                        VStack(alignment: .leading) {
+                            .frame(width: 18)
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(child.name).lineLimit(1).truncationMode(.middle)
-                            ProgressView(value: Double(child.size), total: Double(max(node.size, 1))).controlSize(.mini)
+                            CapacityBar(fraction: Double(child.size) / Double(max(node.size, 1)), tint: .teal, height: 3)
                         }
                         Text(ByteFormat.string(child.size)).monospacedDigit().foregroundStyle(.secondary)
                         if child.isDirectory && !child.children.isEmpty {
@@ -367,15 +405,24 @@ struct SunburstView: View {
                         path.addArc(center: center, radius: inner, startAngle: .radians(seg.end), endAngle: .radians(seg.start), clockwise: true)
                         path.closeSubpath()
                         var fill = color(seg)
-                        if model.selection.contains(seg.node) { fill = .red.opacity(0.8) } else if model.hovered === seg.node { fill = fill.opacity(0.6) }
+                        let hovered = model.hovered === seg.node
+                        if model.selection.contains(seg.node) { fill = .red.opacity(0.8) } else if hovered { fill = fill.opacity(0.7) }
                         context.fill(path, with: .color(fill))
+                        if hovered { context.stroke(path, with: .color(.primary.opacity(0.55)), lineWidth: 1.5) }
                     }
                 }
+                Circle().fill(Color(nsColor: .controlBackgroundColor))
+                    .frame(width: ring * 2 - 6, height: ring * 2 - 6)
+                    .shadow(color: .black.opacity(0.08), radius: 4, y: 1)
+                    .position(center)
                 VStack(spacing: 2) {
-                    Text(root.name).font(.headline).lineLimit(1).frame(maxWidth: ring * 1.8)
-                    Text(ByteFormat.string(root.size)).font(.title3.monospacedDigit())
-                    if root.parent != nil { Text("Click to go up").font(.caption2).foregroundStyle(.secondary) }
+                    Text(root.name).font(.headline).lineLimit(1).frame(maxWidth: ring * 1.7)
+                    Text(ByteFormat.string(root.size)).font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
+                    if root.parent != nil {
+                        Label("Up", systemImage: "arrow.up").font(.caption2).foregroundStyle(.secondary)
+                    }
                 }
+                .position(center)
             }
             .contentShape(Rectangle())
             .onContinuousHover { phase in

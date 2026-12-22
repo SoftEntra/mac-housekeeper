@@ -20,6 +20,7 @@ final class LargeFilesModel {
     }
 
     var groups: [(String, [LargeFilesScanner.LargeFile])] {
+        let visible = self.visible
         switch grouping {
         case .kind:
             return LargeFilesScanner.Kind.allCases.compactMap { kind in
@@ -90,6 +91,7 @@ struct LargeFilesView: View {
             case .results: results
             }
         }
+        .phaseTransition(model.phase)
         .navigationTitle("Large & Old Files")
         .onAppear {
             model.minimumMB = state.settings.largeFileMinimumMB
@@ -135,9 +137,10 @@ struct LargeFilesView: View {
                 }.frame(width: 170)
                 Button("New Search") { model.phase = .intro }
             }
+            let groups = model.groups
             List {
-                ForEach(model.groups, id: \.0) { name, files in
-                    Section("\(name) — \(ByteFormat.string(files.reduce(0) { $0 + $1.item.size }))") {
+                ForEach(groups, id: \.0) { name, files in
+                    Section {
                         ForEach(files) { file in
                             HStack {
                                 TriStateToggle(state: model.selection.contains(file.id)) {
@@ -149,10 +152,13 @@ struct LargeFilesView: View {
                                         thumbnail: true)
                             }
                         }
+                    } header: {
+                        GroupHeader(title: name, detail: ByteFormat.string(files.reduce(0) { $0 + $1.item.size }))
                     }
                 }
             }
             .listStyle(.inset)
+            .overlay { if groups.isEmpty { ContentUnavailableView("No files match your filters", systemImage: "doc.text.magnifyingglass") } }
             ActionBar(selectedBytes: selected.reduce(0) { $0 + $1.item.size }, selectedCount: selected.count, actionTitle: "Move to Trash") {
                 confirming = true
             }

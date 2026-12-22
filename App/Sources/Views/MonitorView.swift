@@ -66,43 +66,69 @@ final class MonitorModel {
 struct MonitorView: View {
     @State private var model = MonitorModel.shared
 
+    private var snapshot: SystemSnapshot { model.snapshot }
+    private var memoryFraction: Double { Double(snapshot.memoryUsed) / Double(max(snapshot.memoryTotal, 1)) }
+    private var diskFraction: Double { Double(snapshot.diskTotal - snapshot.diskAvailable) / Double(max(snapshot.diskTotal, 1)) }
+    private var pressureColor: Color {
+        switch snapshot.memoryPressure { case .normal: .success; case .warning: .warning; default: .danger }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ModuleHeader(title: "System Monitor", subtitle: "Live status of your Mac. Updates every 2 seconds.")
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 14)], spacing: 14) {
-                    MetricCard(title: "CPU", symbol: "cpu", value: model.snapshot.cpuTotal.formatted(.percent.precision(.fractionLength(0)))) {
-                        Sparkline(values: model.cpuHistory).frame(height: 40)
-                        ProcessList(processes: model.snapshot.topCPU) { String(format: "%.0f%%", $0.cpuPercent) }
+                ModuleHeader(title: "System Monitor", subtitle: "Live status of your Mac. Updates every 2 seconds.") {
+                    Label {
+                        Text("Up \(Duration.seconds(snapshot.uptime).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated)))")
+                    } icon: {
+                        Image(systemName: "clock")
                     }
-                    MetricCard(title: "Memory", symbol: "memorychip",
-                               value: "\(ByteFormat.memory(Int64(model.snapshot.memoryUsed))) of \(ByteFormat.memory(Int64(model.snapshot.memoryTotal)))") {
+                    .font(.callout).foregroundStyle(.secondary)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: 14, alignment: .top)], spacing: 14) {
+                    MetricCard(title: "CPU", symbol: "cpu", tint: .blue,
+                               value: snapshot.cpuTotal.formatted(.percent.precision(.fractionLength(0))),
+                               fraction: snapshot.cpuTotal) {
+                        Sparkline(values: model.cpuHistory, tint: .blue).frame(height: 44)
+                        ProcessList(processes: snapshot.topCPU) { String(format: "%.0f%%", $0.cpuPercent) }
+                    }
+                    MetricCard(title: "Memory", symbol: "memorychip", tint: .purple,
+                               value: "\(ByteFormat.memory(Int64(snapshot.memoryUsed))) of \(ByteFormat.memory(Int64(snapshot.memoryTotal)))",
+                               fraction: memoryFraction) {
                         LabeledContent("Pressure") {
-                            Text(model.snapshot.memoryPressure.rawValue)
-                                .foregroundStyle(model.snapshot.memoryPressure == .normal ? Color.success : (model.snapshot.memoryPressure == .warning ? Color.warning : Color.danger))
+                            Tag(text: snapshot.memoryPressure.rawValue.capitalized, tint: pressureColor)
                         }
-                        LabeledContent("Compressed", value: ByteFormat.memory(Int64(model.snapshot.memoryCompressed)))
-                        LabeledContent("Swap", value: ByteFormat.memory(Int64(model.snapshot.swapUsed)))
-                        ProcessList(processes: model.snapshot.topMemory) { ByteFormat.memory(Int64($0.memoryBytes)) }
+                        LabeledContent("Compressed", value: ByteFormat.memory(Int64(snapshot.memoryCompressed)))
+                        LabeledContent("Swap", value: ByteFormat.memory(Int64(snapshot.swapUsed)))
+                        ProcessList(processes: snapshot.topMemory) { ByteFormat.memory(Int64($0.memoryBytes)) }
                     }
-                    MetricCard(title: "Disk", symbol: "internaldrive", value: "\(ByteFormat.string(model.snapshot.diskAvailable)) free") {
-                        ProgressView(value: Double(model.snapshot.diskTotal - model.snapshot.diskAvailable), total: Double(max(model.snapshot.diskTotal, 1)))
-                        LabeledContent("Purgeable", value: ByteFormat.string(model.snapshot.diskPurgeable))
-                        LabeledContent("Capacity", value: ByteFormat.string(model.snapshot.diskTotal))
+                    MetricCard(title: "Disk", symbol: "internaldrive", tint: .teal,
+                               value: "\(ByteFormat.string(snapshot.diskAvailable)) free", fraction: diskFraction) {
+                        CapacityBar(fraction: diskFraction, tint: diskFraction > 0.9 ? .red : .teal, height: 7)
+                        LabeledContent("Purgeable", value: ByteFormat.string(snapshot.diskPurgeable))
+                        LabeledContent("Capacity", value: ByteFormat.string(snapshot.diskTotal))
                     }
-                    MetricCard(title: "Network", symbol: "network", value: "↓ \(rate(model.snapshot.networkInPerSecond))  ↑ \(rate(model.snapshot.networkOutPerSecond))") {
+                    MetricCard(title: "Network", symbol: "network", tint: .indigo,
+                               value: "↓ \(rate(snapshot.networkInPerSecond))  ↑ \(rate(snapshot.networkOutPerSecond))") {
                         if let speed = model.speed {
                             LabeledContent("Download", value: String(format: "%.1f Mbps", speed.downloadMbps))
                             LabeledContent("Upload", value: String(format: "%.1f Mbps", speed.uploadMbps))
                             if let rpm = speed.responsivenessRPM { LabeledContent("Responsiveness", value: "\(rpm) RPM") }
                         }
                         if let error = model.speedError { Text(error).font(.caption).foregroundStyle(Color.danger) }
-                        Button(model.speedRunning ? "Testing…" : "Run Speed Test") { model.runSpeedTest() }
-                            .disabled(model.speedRunning)
-                            .help("Uses macOS's built-in networkQuality tool and Apple's servers.")
+                        Button {
+                            model.runSpeedTest()
+                        } label: {
+                            HStack(spacing: 6) {
+                                if model.speedRunning { ProgressView().controlSize(.small) } else { Image(systemName: "gauge.with.needle") }
+                                Text(model.speedRunning ? "Testing…" : "Run Speed Test")
+                            }
+                        }
+                        .disabled(model.speedRunning)
+                        .help("Uses macOS's built-in networkQuality tool and Apple's servers.")
                     }
-                    if let battery = model.snapshot.battery {
-                        MetricCard(title: "Battery", symbol: battery.isCharging ? "battery.100.bolt" : "battery.75", value: "\(battery.chargePercent)%") {
+                    if let battery = snapshot.battery {
+                        MetricCard(title: "Battery", symbol: battery.isCharging ? "battery.100.bolt" : "battery.75", tint: .green,
+                                   value: "\(battery.chargePercent)%", fraction: Double(battery.chargePercent) / 100) {
                             if let health = battery.healthPercent { LabeledContent("Health", value: "\(health)%") }
                             if let cycles = battery.cycleCount { LabeledContent("Cycles", value: "\(cycles)") }
                             if let condition = battery.condition { LabeledContent("Condition", value: condition) }
@@ -110,14 +136,12 @@ struct MonitorView: View {
                             if let m = battery.minutesRemaining { LabeledContent(battery.isCharging ? "Until full" : "Remaining", value: "\(m / 60)h \(m % 60)m") }
                         }
                     }
-                    MetricCard(title: "Devices", symbol: "cable.connector", value: "\(model.devices.count) connected") {
+                    MetricCard(title: "Devices", symbol: "cable.connector", tint: .gray, value: "\(model.devices.count) connected") {
                         if model.devices.isEmpty { Text("No external devices").foregroundStyle(.secondary) }
                         ForEach(model.devices) { device in DeviceRow(device: device) }
                     }
                 }
-                .padding(.horizontal, 20)
-                Text("Uptime: \(Duration.seconds(model.snapshot.uptime).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated)))")
-                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 20)
+                .padding(.horizontal, Metrics.gutter)
             }
             .padding(.bottom, 20)
         }
@@ -132,21 +156,46 @@ struct MonitorView: View {
 struct MetricCard<Content: View>: View {
     let title: String
     let symbol: String
+    var tint: Color = .accentColor
     let value: String
+    /// Utilisation shown as a small ring next to the figure.
+    var fraction: Double?
     @ViewBuilder var content: Content
 
+    private var ringTint: Color {
+        guard let fraction, tint != .green else { return tint }
+        return fraction > 0.9 ? .danger : (fraction > 0.75 ? .warning : tint)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label(title, systemImage: symbol).font(.headline)
-                Spacer()
-                Text(value).font(.headline.monospacedDigit())
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 10) {
+                GlyphTile(symbol: symbol, tint: tint, size: 30)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                    Text(value).font(.figure).lineLimit(1).minimumScaleFactor(0.7)
+                        .contentTransition(.numericText())
+                }
+                Spacer(minLength: 0)
+                if let fraction {
+                    ZStack {
+                        ProgressRing(progress: max(fraction, 0.001), tint: ringTint, lineWidth: 5)
+                        Text(min(max(fraction, 0), 1), format: .percent.precision(.fractionLength(0)))
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
+                }
             }
+            .accessibilityElement(children: .combine)
+            Divider()
             content
+                .labeledContentStyle(SpreadLabeledContentStyle())
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
+        .panel()
     }
 }
 
@@ -156,13 +205,23 @@ struct ProcessList: View {
     @State private var quitting: SystemSnapshot.ProcessUsage?
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 6) {
             ForEach(processes) { p in
-                HStack {
+                let running = NSRunningApplication(processIdentifier: p.pid)
+                HStack(spacing: 8) {
+                    Group {
+                        if let icon = running?.icon {
+                            Image(nsImage: icon).resizable()
+                        } else {
+                            Image(systemName: "gearshape.fill").foregroundStyle(.tertiary)
+                        }
+                    }
+                    .frame(width: 16, height: 16)
+                    .accessibilityHidden(true)
                     Text(p.name).lineLimit(1)
                     Spacer()
                     Text(value(p)).monospacedDigit().foregroundStyle(.secondary)
-                    if let app = NSRunningApplication(processIdentifier: p.pid), app.activationPolicy == .regular {
+                    if let app = running, app.activationPolicy == .regular {
                         Button { app.terminate() } label: { Label("Quit \(p.name)", systemImage: "xmark.circle").labelStyle(.iconOnly) }
                             .buttonStyle(.borderless).help("Quit \(p.name)")
                     }
@@ -175,6 +234,7 @@ struct ProcessList: View {
 
 struct Sparkline: View {
     let values: [Double]
+    var tint: Color = .accentColor
     var body: some View {
         Canvas { context, size in
             guard values.count > 1 else { return }
@@ -183,7 +243,13 @@ struct Sparkline: View {
                 let point = CGPoint(x: size.width * CGFloat(i) / CGFloat(max(values.count - 1, 1)), y: size.height * (1 - CGFloat(min(max(v, 0), 1))))
                 if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
-            context.stroke(path, with: .color(.accentColor), lineWidth: 1.5)
+            var fill = path
+            fill.addLine(to: CGPoint(x: size.width, y: size.height))
+            fill.addLine(to: CGPoint(x: 0, y: size.height))
+            fill.closeSubpath()
+            context.fill(fill, with: .linearGradient(Gradient(colors: [tint.opacity(0.28), tint.opacity(0.02)]),
+                                                     startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+            context.stroke(path, with: .color(tint), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
         }
         .accessibilityLabel("CPU history")
     }
@@ -192,14 +258,15 @@ struct Sparkline: View {
 struct DeviceRow: View {
     let device: ConnectedDevice
     var body: some View {
-        HStack {
-            Image(systemName: device.kind == .bluetooth ? "dot.radiowaves.left.and.right" : "externaldrive")
-            VStack(alignment: .leading) {
+        HStack(spacing: 10) {
+            Image(systemName: device.kind == .bluetooth ? "dot.radiowaves.left.and.right" : "externaldrive.fill")
+                .foregroundStyle(.secondary).frame(width: 20)
+            VStack(alignment: .leading, spacing: 1) {
                 Text(device.name).lineLimit(1)
                 if let detail = device.detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
-            if let battery = device.batteryPercent { Text("\(battery)%").monospacedDigit() }
+            if let battery = device.batteryPercent { Text("\(battery)%").monospacedDigit().foregroundStyle(.secondary) }
             if device.kind == .drive {
                 Button("Eject") { try? DevicesMonitor.eject(device) }.controlSize(.small)
             }

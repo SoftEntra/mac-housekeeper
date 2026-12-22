@@ -26,5 +26,5 @@ jobs:
       - name: Build app
         run: |
           xcodegen generate
-          xcodebuild -project Cleaner.xcodeproj -scheme Cleaner -configuration Release \
+          xcodebuild -project MacHousekeeper.xcodeproj -scheme MacHousekeeper -configuration Release \
             -derivedDataPath .build/xcode CODE_SIGN_IDENTITY=- build

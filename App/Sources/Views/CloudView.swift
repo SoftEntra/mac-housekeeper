@@ -62,7 +62,8 @@ struct CloudView: View {
             case .results: results
             }
         }
-        .navigationTitle("Cloud Cleanup")
+        .phaseTransition(model.phase)
+        .navigationTitle("Cloud Space")
     }
 
     private var results: some View {
@@ -76,27 +77,35 @@ struct CloudView: View {
                 ContentUnavailableView("No cloud folders found", systemImage: "icloud.slash",
                                        description: Text("iCloud Drive and File Provider clouds (Dropbox, Google Drive, OneDrive) are supported."))
             } else {
-                HStack(spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 188), spacing: 10, alignment: .top)], spacing: 10) {
                     ForEach(model.providers) { provider in
                         Button {
                             model.providerFilter = model.providerFilter == provider.name ? nil : provider.name
                         } label: {
-                            VStack(alignment: .leading) {
-                                Text(provider.name).font(.headline)
-                                Text("\(ByteFormat.string(provider.downloadedBytes)) on this Mac").foregroundStyle(.secondary)
-                                Text("\(provider.downloadedItems.formatted()) of \(provider.totalItems.formatted()) files downloaded").font(.caption).foregroundStyle(.secondary)
+                            let active = model.providerFilter == provider.name
+                            HStack(alignment: .top, spacing: 10) {
+                                GlyphTile(symbol: "icloud.fill", tint: .blue, size: 28)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(provider.name).font(.headline)
+                                    Text("\(ByteFormat.string(provider.downloadedBytes)) on this Mac").foregroundStyle(.secondary)
+                                    Text("\(provider.downloadedItems.formatted()) of \(provider.totalItems.formatted()) files downloaded")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: active ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(active ? Color.accentColor : Color.secondary.opacity(0.5))
+                                    .contentTransition(.symbolEffect(.replace))
                             }
-                            .padding(10)
-                            .frame(minWidth: 180, alignment: .leading)
-                            .background(model.providerFilter == provider.name ? Color.accentColor.opacity(0.15) : Color.clear,
-                                        in: RoundedRectangle(cornerRadius: 10))
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(.quaternary))
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(active ? Color.accentColor.opacity(0.1) : Color.clear,
+                                        in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(ReviewStyle())
+                        .accessibilityAddTraits(model.providerFilter == provider.name ? .isSelected : [])
                     }
-                    Spacer()
                 }
-                .padding(.horizontal, 20).padding(.bottom, 8)
+                .padding(.horizontal, Metrics.gutter).padding(.bottom, 10)
                 List(model.visible) { file in
                     HStack {
                         TriStateToggle(state: model.selection.contains(file.id)) {
@@ -108,6 +117,7 @@ struct CloudView: View {
                     }
                 }
                 .listStyle(.inset)
+                .overlay { if model.visible.isEmpty { ContentUnavailableView("No matching downloads", systemImage: "icloud") } }
             }
             ActionBar(selectedBytes: selected.reduce(0) { $0 + $1.localSize }, selectedCount: selected.count,
                       actionTitle: "Remove Downloads", destructive: false) { confirming = true }

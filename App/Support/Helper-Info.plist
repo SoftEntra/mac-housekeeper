@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key><string>app.cleaner.Cleaner.Helper</string>
-	<key>CFBundleName</key><string>CleanerHelper</string>
+	<key>CFBundleName</key><string>MacHousekeeperHelper</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundleVersion</key><string>1</string>
 </dict>

@@ -188,7 +188,7 @@ public struct ApplicationsHealthCheck: HealthCheck {
             if !updates.isEmpty {
                 recs.append(Recommendation(id: "apps.updates", title: "\(Plural.count(updates.count, "app update")) available",
                                            detail: updates.prefix(4).map(\.app.name).joined(separator: ", "),
-                                           severity: .warning, module: .updater))
+                                           severity: .warning, module: .updater, count: updates.count))
             }
         }
         return CheckResult(checkID: id, title: title,

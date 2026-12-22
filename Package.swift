@@ -9,6 +9,7 @@ let package = Package(
     products: [
         .library(name: "CleanerKit", targets: ["CleanerKit"]),
         .library(name: "CleanerHelperProtocol", targets: ["CleanerHelperProtocol"]),
+        .library(name: "DesignTokens", targets: ["DesignTokens"]),
         .executable(name: "cleaner", targets: ["CleanerCLI"]),
         .executable(name: "CleanerHelper", targets: ["CleanerHelper"]),
         .executable(name: "CleanerAgent", targets: ["CleanerAgent"]),
@@ -47,6 +48,10 @@ let package = Package(
         // Background login-item agent: scheduled Smart Care + alerts.
         .executableTarget(name: "CleanerAgent", dependencies: ["CleanerKit"]),
 
+        // Colour and contrast tokens of the app's design system, kept free of UI frameworks so they can be tested.
+        .target(name: "DesignTokens"),
+
         .testTarget(name: "CleanerKitTests", dependencies: ["CleanerKit", "CleanerHelperProtocol"]),
+        .testTarget(name: "DesignTokensTests", dependencies: ["DesignTokens"]),
     ]
 )

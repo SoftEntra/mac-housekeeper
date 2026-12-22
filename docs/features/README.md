@@ -68,10 +68,10 @@ Command-type rules (for example `xcrun simctl delete unavailable`, `brew cleanup
 
 ### S4. UX conventions
 
-- The sidebar matches the feature modules. Each module has the states **Intro → Scanning (progress, cancellable) → Results (grouped, selectable, sized) → Done (summary and Undo)**.
+- The sidebar matches the feature modules (from v1.1: seven areas, each holding its tools; see [D2](../design/ui-redesign-plan.md#decisions)). Each module has the states **Intro → Scanning (progress, cancellable) → Results (grouped, selectable, sized) → Done (summary and Undo)**.
 - Sizes use `ByteCountFormatter` and report **allocated size**, not logical size.
 - Every result row has "Reveal in Finder", "Quick Look" and "Why is this here?" (the rule description).
-- The app is fully VoiceOver-labelled, keyboard-navigable, works in light and dark mode, and is localized with String Catalogs.
+- The app is fully VoiceOver-labelled, keyboard-navigable, and localized with String Catalogs. It works in light and dark mode. From v1.1, immersive screens use dark scenes in both appearances, with fallbacks for Increase Contrast and Reduce Transparency, and native surfaces (Settings, alerts, menus) follow the system ([D1](../design/ui-redesign-plan.md#decisions)).
 
 ### S5. Performance budgets
 

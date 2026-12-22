@@ -28,7 +28,7 @@ final class SecurityModel {
                 findings.removeAll { $0.id == finding.id }
                 state.show("Moved to quarantine. You can restore it with Undo.")
             } else {
-                state.show(report.failures.first?.reason ?? "Something went wrong.")
+                state.show(report.failures.first?.reason ?? "Something went wrong.", isError: true)
             }
             state.refreshEnvironment()
         }
@@ -48,6 +48,7 @@ struct SecurityView: View {
             default: results
             }
         }
+        .phaseTransition(model.phase)
         .navigationTitle("Security Audit")
     }
 
@@ -60,8 +61,8 @@ struct SecurityView: View {
                                    ForEach(ScanLevel.allCases) { Text($0.rawValue).tag($0) }
                                }
                                .pickerStyle(.segmented).frame(width: 300)
-                               Text(model.level.detail).font(.caption).foregroundStyle(.secondary)
-                               Text("This is an audit, not antivirus. macOS's built-in XProtect keeps running alongside it.")
+                               Text(model.level.detail).font(.callout).foregroundStyle(.secondary)
+                               Label("This is an audit, not antivirus. macOS's built-in XProtect keeps running alongside it.", systemImage: "info.circle")
                                    .font(.caption).foregroundStyle(.secondary)
                            })) { model.scan() }
     }
@@ -82,8 +83,10 @@ struct SecurityView: View {
                 ForEach(SecurityFinding.Category.allCases, id: \.self) { category in
                     let group = visible.filter { $0.category == category }
                     if !group.isEmpty {
-                        Section(category.rawValue) {
+                        Section {
                             ForEach(group) { finding in row(finding) }
+                        } header: {
+                            GroupHeader(title: category.rawValue, detail: "\(group.count)")
                         }
                     }
                 }
@@ -93,13 +96,15 @@ struct SecurityView: View {
         .confirmationDialog("Quarantine \(quarantining?.title ?? "")?", isPresented: Binding(get: { quarantining != nil }, set: { if !$0 { quarantining = nil } })) {
             Button("Quarantine", role: .destructive) { if let f = quarantining { model.quarantine(f, state: state) } }
         } message: {
-            Text("The item is stopped and moved to Cleaner's quarantine folder, where it can't run. You can restore it with Undo.")
+            Text("The item is stopped and moved to Mac Housekeeper's quarantine folder, where it can't run. You can restore it with Undo.")
         }
     }
 
     private func row(_ finding: SecurityFinding) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon(finding.severity)).foregroundStyle(color(finding.severity)).font(.title3)
+                .frame(width: 24)
+                .accessibilityLabel(finding.severity == .info ? "Passed" : "\(finding.severity)".capitalized)
             VStack(alignment: .leading, spacing: 3) {
                 Text(finding.title).font(.headline)
                 Text(finding.detail).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)

@@ -40,7 +40,7 @@ final class UpdaterModel {
                     state.show(message)
                 } catch {
                     installing[update.id] = nil
-                    state.show("\(update.app.name): \(error.localizedDescription)")
+                    state.show("\(update.app.name): \(error.localizedDescription)", isError: true)
                     if update.source == .sparkle { NSWorkspace.shared.open(update.app.url) }
                 }
             }
@@ -72,6 +72,7 @@ struct UpdaterView: View {
                 }
             }
         }
+        .phaseTransition(model.phase)
         .navigationTitle("Updater")
     }
 
@@ -88,7 +89,7 @@ struct UpdaterView: View {
     private var results: some View {
         let selected = model.updates.filter { model.selection.contains($0.id) }
         return VStack(spacing: 0) {
-            ModuleHeader(title: model.updates.isEmpty ? "All apps are up to date" : "\(Plural.count(model.updates.count, "update")) available",
+            ModuleHeader(title: model.updates.isEmpty ? "Update check complete" : "\(Plural.count(model.updates.count, "update")) available",
                          subtitle: "Downloads are verified (signature and developer) before installing.") {
                 Button("Check Again") { model.check() }
             }
@@ -97,15 +98,29 @@ struct UpdaterView: View {
                     TriStateToggle(state: model.selection.contains(update.id)) {
                         if model.selection.contains(update.id) { model.selection.remove(update.id) } else { model.selection.insert(update.id) }
                     }
-                    Image(nsImage: update.app.icon).resizable().frame(width: 36, height: 36)
+                    .accessibilityLabel(update.app.name)
+                    Image(nsImage: update.app.icon).resizable().frame(width: 40, height: 40).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(update.app.name).font(.headline)
-                        Text("\(update.app.version) → \(update.newVersion) · \(update.source.rawValue)\(update.downloadSize.map { " · \(ByteFormat.string($0))" } ?? "")")
-                            .foregroundStyle(.secondary)
+                        HStack(spacing: 6) {
+                            Text(update.app.name).font(.headline)
+                            Tag(text: update.source.rawValue, tint: .teal)
+                        }
+                        HStack(spacing: 4) {
+                            Text(update.app.version).foregroundStyle(.secondary)
+                            Image(systemName: "arrow.right").font(.caption).foregroundStyle(.tertiary).accessibilityLabel("to")
+                            Text(update.newVersion).fontWeight(.medium)
+                            if let size = update.downloadSize { Text("· \(ByteFormat.string(size))").foregroundStyle(.secondary) }
+                        }
+                        .monospacedDigit()
                         if let notes = update.releaseNotes, !notes.isEmpty {
                             Text(notes.strippingHTML).font(.caption).foregroundStyle(.secondary).lineLimit(3)
                         }
-                        if let status = model.installing[update.id] { Text(status).font(.caption).foregroundStyle(.tint) }
+                        if let status = model.installing[update.id] {
+                            HStack(spacing: 6) {
+                                ProgressView().controlSize(.mini)
+                                Text(status).font(.caption).foregroundStyle(.tint)
+                            }
+                        }
                     }
                     Spacer()
                     Menu {
@@ -122,6 +137,12 @@ struct UpdaterView: View {
                 .padding(.vertical, 4)
             }
             .listStyle(.inset)
+            .overlay {
+                if model.updates.isEmpty {
+                    ContentUnavailableView("Everything is up to date", systemImage: "checkmark.seal",
+                                           description: Text("All your apps are on their latest versions."))
+                }
+            }
             ActionBar(selectedBytes: 0, selectedCount: selected.count, actionTitle: "Update Selected", destructive: false) {
                 model.install(selected, state: state)
             }

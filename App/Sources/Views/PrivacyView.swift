@@ -42,7 +42,7 @@ final class PrivacyModel {
                 state.refreshEnvironment()
                 phase = .done(freed: report.freedBytes, count: report.removedCount, failures: report.failures.count, session: nil)
             } catch {
-                state.show(error.localizedDescription)
+                state.show(error.localizedDescription, isError: true)
                 phase = .results
             }
         }
@@ -53,7 +53,7 @@ final class PrivacyModel {
             guard let interface = await PrivacyScanner.wifiInterface() else { return }
             let result = await HelperClient.shared.removeWiFiNetwork(ssid, interface: interface)
             if result.succeeded { wifi.removeAll { $0 == ssid } }
-            state.show(result.succeeded ? "Removed \(ssid)" : "Could not remove \(ssid). \(result.error)")
+            state.show(result.succeeded ? "Removed \(ssid)" : "Could not remove \(ssid). \(result.error)", isError: !result.succeeded)
         }
     }
 }
@@ -77,6 +77,7 @@ struct PrivacyView: View {
             case .results: results
             }
         }
+        .phaseTransition(model.phase)
         .navigationTitle("Privacy")
     }
 
@@ -103,9 +104,10 @@ struct PrivacyView: View {
                                 TriStateToggle(state: model.selection.contains(item.id)) {
                                     if model.selection.contains(item.id) { model.selection.remove(item.id) } else { model.selection.insert(item.id) }
                                 }
+                                .accessibilityLabel(item.category.rawValue)
                                 Text(item.category.rawValue)
                                 if item.category == .passwords {
-                                    Text("Removes saved logins").font(.caption).foregroundStyle(Color.danger)
+                                    Tag(text: "Removes saved logins", tint: .danger, symbol: "key.fill")
                                 }
                                 Spacer()
                                 if item.count > 0 { Text(Plural.count(item.count, "item")).foregroundStyle(.secondary) }
@@ -113,29 +115,32 @@ struct PrivacyView: View {
                             }
                         }
                     } header: {
-                        Label("\(profile.browser)\(profile.name == "Default" ? "" : " — \(profile.name)")", systemImage: "globe")
+                        GroupHeader(title: "\(profile.browser)\(profile.name == "Default" ? "" : " — \(profile.name)")", symbol: "globe")
                     }
                 }
-                Section("This Mac") {
+                Section {
                     ForEach(SystemTrace.allCases) { trace in
                         HStack {
                             TriStateToggle(state: model.traceSelection.contains(trace)) {
                                 if model.traceSelection.contains(trace) { model.traceSelection.remove(trace) } else { model.traceSelection.insert(trace) }
                             }
+                            .accessibilityLabel(trace.rawValue)
                             VStack(alignment: .leading) {
-                                Text(trace.rawValue)
+                                Text(trace.rawValue).fontWeight(.medium)
                                 Text(trace.detail).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            if let size = model.traces[trace], size > 0 { Text(ByteFormat.string(size)).foregroundStyle(.secondary) }
+                            if let size = model.traces[trace], size > 0 { Text(ByteFormat.string(size)).monospacedDigit().foregroundStyle(.secondary) }
                         }
                     }
+                } header: {
+                    GroupHeader(title: "This Mac", symbol: "desktopcomputer")
                 }
                 if !model.wifi.isEmpty {
-                    Section("Saved Wi-Fi Networks") {
+                    Section {
                         ForEach(model.wifi, id: \.self) { ssid in
                             HStack {
-                                Image(systemName: "wifi")
+                                Image(systemName: "wifi").foregroundStyle(.secondary).frame(width: 20)
                                 Text(ssid)
                                 Spacer()
                                 Button("Forget") { model.removeWiFi(ssid, state: state) }
@@ -143,6 +148,8 @@ struct PrivacyView: View {
                                     .help(state.helperStatus == .enabled ? "Remove this network" : "Needs the admin helper")
                             }
                         }
+                    } header: {
+                        GroupHeader(title: "Saved Wi-Fi Networks", symbol: "wifi", detail: "\(model.wifi.count)")
                     }
                 }
             }
@@ -155,7 +162,7 @@ struct PrivacyView: View {
         .confirmationDialog("Remove the selected privacy data?", isPresented: $confirming) {
             Button("Clean", role: .destructive) { model.clean(state: state) }
         } message: {
-            Text("History and cookies are removed from the browser databases (a backup is kept in Cleaner's journal folder). You may be signed out of websites.")
+            Text("History and cookies are removed from the browser databases (a backup is kept in Mac Housekeeper's journal folder). You may be signed out of websites.")
         }
     }
 }

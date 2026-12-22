@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checkup scanning</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.w{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+.r{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.glass{background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.16);-webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%)}
+button{font:inherit;color:inherit}
+a{color:#fff}a:hover{color:#E4DEFF}
+</style>
+</helmet>
+<div class="w" style="position: relative; width: 1160px; height: 810px; overflow: hidden; border-radius: 16px; background: radial-gradient(34% 40% at 78% 38%, rgba(138,108,255,.3) 0%, rgba(138,108,255,0) 100%), radial-gradient(60% 55% at 82% 6%, #3A1C78 0%, rgba(58,28,120,0) 72%), radial-gradient(55% 50% at 42% 0%, #23207A 0%, rgba(35,32,122,0) 72%), radial-gradient(48% 50% at 58% 58%, #2A1B6E 0%, rgba(42,27,110,0) 72%), radial-gradient(45% 60% at 0% 52%, #0B1A52 0%, rgba(11,26,82,0) 72%), radial-gradient(55% 45% at 50% 100%, #0C1440 0%, rgba(12,20,64,0) 72%), #0E0B2C">
+
+  <nav class="glass" aria-label="Areas" style="position: absolute; left: 8px; top: 8px; bottom: 8px; width: 236px; border-radius: 18px; box-sizing: border-box; padding: 16px 10px 10px; display: flex; flex-direction: column; gap: 2px">
+    <div aria-hidden="true" style="display: flex; gap: 8px; padding: 0 8px 18px">
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: #FF5F57"></span>
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: #FEBC2E"></span>
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: #28C840"></span>
+    </div>
+    <sc-for list="{{areas}}" as="item" hint-placeholder-count="7">
+      <a href="#" style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 11px; text-decoration: none; color: #fff; background: {{item.bg}}; box-shadow: {{item.ring}}">
+        <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, {{item.a}}, {{item.b}}); box-shadow: inset 0 1px 0 rgba(255,255,255,.35)">
+          <svg width="15" height="15" viewBox="0 0 24 24"><path d="{{item.d}}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </span>
+        <span style="flex: 1; font-size: 13px; font-weight: 600">{{item.name}}</span>
+        <span style="font-size: 12px; color: rgba(255,255,255,.74); font-variant-numeric: tabular-nums">{{item.badge}}</span>
+      </a>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <a href="#" style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 11px; text-decoration: none; color: #fff">
+      <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #8A9BB8, #51627E)">
+        <svg width="15" height="15" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v3.5h3.5M12 8v4l3 2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </span>
+      <span style="font-size: 13px; font-weight: 600">History</span>
+    </a>
+    <div class="glass" style="margin-top: 8px; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: none">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <svg width="34" height="34" viewBox="0 0 36 36" role="img" aria-label="Startup disk 82 percent used"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"></circle><circle cx="18" cy="18" r="14" fill="none" stroke="#A89BFF" stroke-width="4" stroke-linecap="round" stroke-dasharray="72 88" transform="rotate(-90 18 18)"></circle></svg>
+        <div style="display: flex; flex-direction: column; gap: 1px">
+          <span style="font-size: 12px; font-weight: 600">Macintosh HD</span>
+          <span style="font-size: 11px; color: rgba(255,255,255,.74)">86.9 GB free of 494 GB</span>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: rgba(255,255,255,.74)"><span>Full Disk Access</span><span style="color: #7CF5C0; font-weight: 600">On</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: rgba(255,255,255,.74)"><span>Helper</span><span style="color: #7CF5C0; font-weight: 600">Installed</span></div>
+    </div>
+  </nav>
+
+  <main style="position: absolute; left: 252px; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column">
+    <div style="flex: 1; display: flex; align-items: center; gap: 12px; padding: 40px 40px 0 56px">
+      <div style="width: 420px; display: flex; flex-direction: column; gap: 14px">
+        <h1 class="r" style="margin: 0; font-size: 46px; line-height: 1.04; font-weight: 800; letter-spacing: -0.6px; text-wrap: balance">Checking your Mac…</h1>
+        <p style="margin: 0; font-size: 16px; line-height: 1.45; color: rgba(255,255,255,.74)">Scans never change anything. You can keep working while this runs.</p>
+        <ol class="glass" style="list-style: none; margin: 18px 0 0; padding: 6px 0; border-radius: 18px; display: flex; flex-direction: column">
+          <sc-for list="{{lanes}}" as="l" hint-placeholder-count="5">
+            <li style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; opacity: {{l.fade}}">
+              <span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, {{l.a}}, {{l.b}}); box-shadow: {{l.glow}}, inset 0 1px 0 rgba(255,255,255,.35)">
+                <svg width="16" height="16" viewBox="0 0 24 24"><path d="{{l.d}}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+              <span style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+                <span style="font-size: 14px; font-weight: 600">{{l.name}}</span>
+                <span style="font-size: 12px; color: rgba(255,255,255,.74)">{{l.status}}</span>
+              </span>
+              <sc-if value="{{l.done}}" hint-placeholder-val="{{ true }}">
+                <svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label="Done"><circle cx="12" cy="12" r="11" fill="#3CF0A0" fill-opacity=".18"></circle><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#7CF5C0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </sc-if>
+              <sc-if value="{{l.running}}" hint-placeholder-val="{{ false }}">
+                <span style="display: flex; align-items: center; gap: 8px">
+                  <span role="progressbar" aria-label="Performance check" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="width: 84px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden"><span style="display: block; width: 60%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #F59A2A, #FFC36E)"></span></span>
+                  <span style="font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.74)">60%</span>
+                </span>
+              </sc-if>
+            </li>
+          </sc-for>
+        </ol>
+      </div>
+      <svg width="400" height="400" viewBox="10 10 400 400" role="img" aria-label="The Checkup orb while scanning: two areas done, Performance being checked" style="flex: none; margin-left: auto">
+        <defs>
+          <radialGradient id="s-core" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset=".16" stop-color="#DCD5FF"></stop><stop offset=".48" stop-color="#8C7CFF"></stop><stop offset=".82" stop-color="#4B2FD6"></stop><stop offset="1" stop-color="#2A1B6E"></stop></radialGradient>
+          <radialGradient id="s-halo"><stop offset=".45" stop-color="#8A6CFF" stop-opacity=".42"></stop><stop offset="1" stop-color="#8A6CFF" stop-opacity="0"></stop></radialGradient>
+          <radialGradient id="s-shine" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".85"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></radialGradient>
+          <linearGradient id="s-sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFA640" stop-opacity="0"></stop><stop offset="1" stop-color="#FFD9A0"></stop></linearGradient>
+        </defs>
+        <circle cx="210" cy="210" r="200" fill="url(#s-halo)"></circle>
+        <path d="M43.6 264.1A175 58 -18 0 1 376.4 155.9" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.5"></path>
+        <circle cx="99.8" cy="195.8" r="8" fill="#7FB8FF" opacity=".35"></circle>
+        <circle cx="290.8" cy="133.8" r="8" fill="#5FD7E4" opacity=".35"></circle>
+        <circle cx="210" cy="210" r="98" fill="url(#s-core)"></circle>
+        <circle cx="210" cy="210" r="72" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.2"></circle>
+        <circle cx="210" cy="210" r="97.5" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.5"></circle>
+        <ellipse cx="178" cy="166" rx="46" ry="26" fill="url(#s-shine)" transform="rotate(-28 178 166)"></ellipse>
+        <path d="M376.4 155.9A175 58 -18 0 1 43.6 264.1" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.8"></path>
+        <path d="M155.9 282.9A175 58 -18 0 1 53.9 276.5" fill="none" stroke="url(#s-sweep)" stroke-width="4" stroke-linecap="round"></path>
+        <circle cx="372.5" cy="178" r="22" fill="#F0567F" opacity=".35"></circle><circle cx="372.5" cy="178" r="11" fill="#FF7FA0"></circle>
+        <circle cx="213.4" cy="269.7" r="26" fill="#2CC08A" opacity=".4"></circle><circle cx="213.4" cy="269.7" r="13" fill="#5BE3AE"></circle><circle cx="209" cy="265" r="4" fill="#fff" opacity=".7"></circle>
+        <circle cx="53.9" cy="276.5" r="30" fill="#FFA640" opacity=".28"></circle><circle cx="53.9" cy="276.5" r="19" fill="none" stroke="#FFD9A0" stroke-width="1.5" stroke-dasharray="4 5"></circle><circle cx="53.9" cy="276.5" r="11" fill="#FFB456"></circle>
+      </svg>
+    </div>
+
+    <div style="height: 196px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding-bottom: 30px">
+      <div style="position: relative; width: 176px; height: 176px; display: flex; align-items: center; justify-content: center">
+        <div aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(138,108,255,.32) 0%, rgba(138,108,255,0) 64%)"></div>
+        <svg width="138" height="138" viewBox="0 0 138 138" aria-hidden="true" style="position: absolute">
+          <defs><linearGradient id="s-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"></stop><stop offset=".6" stop-color="#B4A6FF"></stop><stop offset="1" stop-color="#7E6BFF"></stop></linearGradient></defs>
+          <circle cx="69" cy="69" r="63" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="6"></circle>
+          <circle cx="69" cy="69" r="63" fill="none" stroke="url(#s-ring)" stroke-width="6" stroke-linecap="round" stroke-dasharray="182 396" transform="rotate(-90 69 69)"></circle>
+        </svg>
+        <button class="r" aria-label="Stop, 46 percent done" style="position: relative; width: 104px; height: 104px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: linear-gradient(rgba(0,0,0,.16), rgba(0,0,0,.16)), radial-gradient(circle at 50% 6%, rgba(255,255,255,.22), rgba(255,255,255,0) 56%), linear-gradient(180deg, #7E6BFF, #4B2FD6); box-shadow: 0 10px 22px rgba(0,0,0,.4); cursor: pointer; text-shadow: 0 1px 1px rgba(0,0,0,.25); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px">
+          <span style="font-size: 20px; font-weight: 600">Stop</span>
+          <span style="font-size: 12px; font-weight: 500; opacity: .85; font-variant-numeric: tabular-nums">46%</span>
+        </button>
+      </div>
+      <span style="max-width: 420px; font-size: 12px; color: rgba(255,255,255,.74); white-space: nowrap">/Library/LaunchDaemons/com.docker.vmnetd.plist</span>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1160,"height":810}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sel = 'Checkup';
+    const areas = [
+      { name: 'Checkup', a: '#7E6BFF', b: '#4B2FD6', badge: '', d: 'M12 3.5c.5 4.4 2.6 6.5 7 7-4.4.5-6.5 2.6-7 7-.5-4.4-2.6-6.5-7-7 4.4-.5 6.5-2.6 7-7Z' },
+      { name: 'Cleanup', a: '#2CC08A', b: '#0B7F5A', badge: '5.2 GB', d: 'M4 14a5 5 0 1 0 10 0a5 5 0 1 0-10 0M14 6.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M16.5 17a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0' },
+      { name: 'Protection', a: '#F0567F', b: '#B81F4C', badge: '', d: 'M12 3 5 6v5.5c0 4.2 3 7.8 7 9.5 4-1.7 7-5.3 7-9.5V6ZM9 12l2.2 2.2L15.5 10' },
+      { name: 'Performance', a: '#F59A2A', b: '#B24E06', badge: '', d: 'M4.5 17a8 8 0 1 1 15 0M12 13l3.5-4' },
+      { name: 'Applications', a: '#4C9BFF', b: '#1A5FD8', badge: '2 updates', d: 'M5 5h5v5H5ZM14 5h5v5h-5ZM5 14h5v5H5ZM14 14h5v5h-5Z' },
+      { name: 'My Files', a: '#25B5C6', b: '#087585', badge: '', d: 'M4 7.5A1.5 1.5 0 0 1 5.5 6H10l2 2h6.5A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z' },
+      { name: 'Storage Map', a: '#8C7CFF', b: '#5038E0', badge: '', d: 'M12 3a9 9 0 1 0 9 9M12 7.5a4.5 4.5 0 1 0 4.5 4.5M12 3v9h9' }
+    ].map((x) => ({ ...x, bg: x.name === sel ? 'rgba(255,255,255,.16)' : 'transparent', ring: x.name === sel ? 'inset 0 0 0 1px rgba(255,255,255,.18), 0 4px 14px rgba(0,0,0,.18)' : 'none' }));
+    const pick = (n) => areas.find((x) => x.name === n);
+    const glow = { Cleanup: '0 0 18px rgba(46,230,160,.4)', Protection: '0 0 18px rgba(255,90,138,.4)', Performance: '0 0 22px rgba(255,166,64,.6)', Applications: '0 0 0 transparent', 'My Files': '0 0 0 transparent' };
+    const lanes = [
+      ['Cleanup', 'Found 5.2 GB of junk', 'done'],
+      ['Protection', 'No threats found', 'done'],
+      ['Performance', 'Checking login items', 'running'],
+      ['Applications', 'Waiting', 'waiting'],
+      ['My Files', 'Waiting', 'waiting']
+    ].map(([n, status, st]) => ({ ...pick(n), status, done: st === 'done', running: st === 'running', fade: st === 'waiting' ? 0.62 : 1, glow: glow[n] }));
+    return { areas, lanes };
+  }
+}
+</script>
+</body>
+</html>

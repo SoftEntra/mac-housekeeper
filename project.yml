@@ -1,5 +1,5 @@
 # Generate the Xcode project with:  xcodegen generate
-name: Cleaner
+name: MacHousekeeper
 options:
   bundleIdPrefix: app.cleaner
   deploymentTarget:
@@ -25,11 +25,12 @@ packages:
     url: https://github.com/sparkle-project/Sparkle
     from: "2.6.0"
 targets:
-  Cleaner:
+  MacHousekeeper:
     type: application
     platform: macOS
     sources:
       - path: App/Sources
+      - path: App/Resources/Assets.xcassets
       - path: App/Resources/Localizable.xcstrings
       - path: App/Resources/LaunchDaemons
         buildPhase:
@@ -39,33 +40,35 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.cleaner.Cleaner
-        PRODUCT_NAME: Cleaner
+        PRODUCT_NAME: Mac Housekeeper
         INFOPLIST_FILE: App/Support/Info.plist
-        CODE_SIGN_ENTITLEMENTS: App/Support/Cleaner.entitlements
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        CODE_SIGN_ENTITLEMENTS: App/Support/MacHousekeeper.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
     dependencies:
       - package: CleanerPackage
         product: CleanerKit
+      - package: CleanerPackage
+        product: DesignTokens
       - package: Sparkle
-      - target: CleanerHelper
+      - target: MacHousekeeperHelper
         embed: true
         copy:
           destination: executables
-      - target: CleanerAgent
+      - target: MacHousekeeperAgent
         embed: true
         copy:
           destination: wrapper
           subpath: Contents/Library/LoginItems
 
-  CleanerHelper:
+  MacHousekeeperHelper:
     type: tool
     platform: macOS
     sources:
       - path: Sources/CleanerHelper
     settings:
       base:
-        PRODUCT_NAME: CleanerHelper
+        PRODUCT_NAME: MacHousekeeperHelper
         PRODUCT_BUNDLE_IDENTIFIER: app.cleaner.Cleaner.Helper
         SKIP_INSTALL: YES
         OTHER_LDFLAGS: "$(inherited) -sectcreate __TEXT __info_plist App/Support/Helper-Info.plist"
@@ -73,14 +76,14 @@ targets:
       - package: CleanerPackage
         product: CleanerHelperProtocol
 
-  CleanerAgent:
+  MacHousekeeperAgent:
     type: application
     platform: macOS
     sources:
       - path: Sources/CleanerAgent
     settings:
       base:
-        PRODUCT_NAME: CleanerAgent
+        PRODUCT_NAME: MacHousekeeperAgent
         PRODUCT_BUNDLE_IDENTIFIER: app.cleaner.Cleaner.Agent
         INFOPLIST_FILE: App/Support/Agent-Info.plist
         SKIP_INSTALL: YES
@@ -90,10 +93,10 @@ targets:
         product: CleanerKit
 
 schemes:
-  Cleaner:
+  MacHousekeeper:
     build:
       targets:
-        Cleaner: all
+        MacHousekeeper: all
     run:
       config: Debug
     archive:

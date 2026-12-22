@@ -1,6 +1,6 @@
 # Security Policy
 
-Cleaner runs with Full Disk Access and ships an optional privileged helper, so security reports are taken seriously.
+Mac Housekeeper runs with Full Disk Access and ships an optional privileged helper, so security reports are taken seriously.
 
 ## Reporting a vulnerability
 

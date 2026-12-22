@@ -16,9 +16,13 @@ public struct Recommendation: Identifiable, Sendable, Hashable {
     /// Sidebar destination that resolves the recommendation.
     public let module: Module
     public let bytes: Int64
+    /// How many items the recommendation covers (apps, login items, updates…), or 0 when it has no count.
+    public let count: Int
 
-    public init(id: String, title: String, detail: String, severity: Severity = .suggestion, module: Module, bytes: Int64 = 0) {
+    public init(id: String, title: String, detail: String, severity: Severity = .suggestion, module: Module, bytes: Int64 = 0,
+                count: Int = 0) {
         self.id = id; self.title = title; self.detail = detail; self.severity = severity; self.module = module; self.bytes = bytes
+        self.count = count
     }
 }
 
@@ -56,15 +60,15 @@ public enum Module: String, CaseIterable, Sendable, Identifiable, Codable {
 
     public var title: String {
         switch self {
-        case .smartCare: "Smart Care"
+        case .smartCare: "Checkup"
         case .junk: "System Junk"
         case .uninstaller: "Uninstaller"
         case .updater: "Updater"
-        case .spaceLens: "Space Lens"
+        case .spaceLens: "Storage Map"
         case .largeFiles: "Large & Old Files"
         case .duplicates: "Duplicates"
         case .similarPhotos: "Similar Photos"
-        case .cloud: "Cloud Cleanup"
+        case .cloud: "Cloud Space"
         case .privacy: "Privacy"
         case .permissions: "App Permissions"
         case .security: "Security Audit"

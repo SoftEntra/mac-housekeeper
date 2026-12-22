@@ -18,42 +18,71 @@ enum ScanPhase: Equatable {
 
 /// Intro screen shown before the first scan.
 struct ModuleIntro: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
     let module: Module
     let headline: String
     let detail: String
     var bullets: [String] = []
     var buttonTitle = "Scan"
     var extra: AnyView?
+    /// Content below the primary button, such as status tiles.
+    var footer: AnyView?
     let action: () -> Void
 
     var body: some View {
         CenteredScroll {
             introContent
         }
+        .background(IntroBackdrop(hue: module.hue))
     }
 
     private var introContent: some View {
         VStack(spacing: 18) {
-            Image(systemName: module.symbol)
-                .font(.system(size: 64, weight: .light))
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-            Text(headline).font(.largeTitle.weight(.semibold)).multilineTextAlignment(.center)
-            Text(detail).font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 560)
+            ModuleArtwork(module: module)
+                .scaleEffect(appeared || reduceMotion ? 1 : 0.92)
+                .opacity(appeared || reduceMotion ? 1 : 0)
+                .padding(.bottom, 2)
+            VStack(spacing: 10) {
+                Text(headline).font(.hero).multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                Text(detail).font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .lineSpacing(3).frame(maxWidth: Metrics.readableWidth)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .offset(y: appeared || reduceMotion ? 0 : 8)
+            .opacity(appeared || reduceMotion ? 1 : 0)
             if !bullets.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(bullets, id: \.self) { Label($0, systemImage: "checkmark.circle").foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: 9) {
+                    ForEach(bullets, id: \.self) { bullet in
+                        Label {
+                            Text(bullet)
+                        } icon: {
+                            Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)
+                                .foregroundStyle(.white, Color.success)
+                        }
+                    }
                 }
+                .padding(.top, 2)
             }
             if let extra { extra }
             Button(action: action) {
-                Text(buttonTitle).frame(minWidth: 120)
+                Text(buttonTitle).fontWeight(.semibold).frame(minWidth: 150)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.extraLarge)
+            .buttonBorderShape(.capsule)
             .keyboardShortcut(.defaultAction)
+            .shadow(color: module.hue.opacity(0.3), radius: 12, y: 5)
+            .padding(.top, 6)
+            if let footer {
+                footer
+                    .padding(.top, 14)
+                    .opacity(appeared || reduceMotion ? 1 : 0)
+            }
         }
-        .padding(40)
+        .padding(28)
+        .onAppear { withAnimation(reduceMotion ? nil : Motion.appear) { appeared = true } }
     }
 }
 
@@ -76,32 +105,55 @@ struct CenteredScroll<Content: View>: View {
 
 /// Progress screen during a scan or cleanup.
 struct ScanningView: View {
+    @Environment(AppState.self) private var state
     let title: String
     let progress: Double?
     let message: String
     var onCancel: (() -> Void)?
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             Spacer()
-            if let progress, progress > 0 {
-                ProgressView(value: min(max(progress, 0), 1)).frame(width: 320)
-            } else {
-                ProgressView().controlSize(.large)
+            ZStack {
+                Circle().fill(tint.opacity(0.07)).frame(width: 196, height: 196)
+                Circle().fill(Color(nsColor: .controlBackgroundColor).opacity(0.6)).frame(width: 128, height: 128)
+                ProgressRing(progress: progress.flatMap { $0 > 0 ? $0 : nil }, tint: tint, lineWidth: 9)
+                    .frame(width: 152, height: 152)
+                if let progress, progress > 0 {
+                    Text(min(progress, 1), format: .percent.precision(.fractionLength(0)))
+                        .font(.system(size: 32, weight: .semibold, design: .rounded).monospacedDigit())
+                        .contentTransition(.numericText())
+                } else if let module = state.selection {
+                    ModuleIcon(module: module, size: 54)
+                }
             }
-            Text(title).font(.title2.weight(.medium))
-            Text(message).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).frame(maxWidth: 480)
-            if let onCancel { Button("Stop", action: onCancel).keyboardShortcut(.cancelAction) }
+            .frame(width: 196, height: 196)
+            .padding(.bottom, 6)
+            .accessibilityElement()
+            .accessibilityLabel(title)
+            .accessibilityValue(progress.map { "\(Int(min($0, 1) * 100)) percent" } ?? "In progress")
+            Text(title).font(.title2.weight(.semibold))
+            Text(message.isEmpty ? " " : message).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
+                .multilineTextAlignment(.center).frame(maxWidth: 480, minHeight: 34, alignment: .top).help(message)
+                .accessibilityHidden(message.isEmpty)
+            if let onCancel {
+                Button("Stop", action: onCancel).keyboardShortcut(.cancelAction)
+                    .buttonBorderShape(.capsule).controlSize(.large)
+            }
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
+        .background(IntroBackdrop(hue: tint))
     }
+
+    private var tint: Color { state.selection?.hue ?? .accentColor }
 }
 
 /// Completion summary with Undo.
 struct DoneView: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
     let freed: Int64
     let count: Int
     let failures: Int
@@ -109,36 +161,67 @@ struct DoneView: View {
     var verb = "Cleaned"
     let onAgain: () -> Void
 
+    private var statusColor: Color { failures == 0 ? .success : .warning }
+
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             Spacer()
-            Image(systemName: failures == 0 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                .font(.system(size: 64)).foregroundStyle(failures == 0 ? Color.success : Color.warning)
-            Text(freed > 0 ? "\(verb) \(ByteFormat.string(freed))" : "\(verb) \(count) item\(count == 1 ? "" : "s")")
-                .font(.largeTitle.weight(.semibold))
-            if failures > 0 {
-                Text("\(failures) item\(failures == 1 ? "" : "s") could not be removed.").foregroundStyle(.secondary)
+            ZStack {
+                Circle().fill(statusColor.opacity(0.1)).frame(width: 150, height: 150)
+                    .scaleEffect(appeared || reduceMotion ? 1 : 0.5)
+                Circle().strokeBorder(statusColor.opacity(0.18)).frame(width: 122, height: 122)
+                Image(systemName: failures == 0 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                    .font(.system(size: 70)).foregroundStyle(.white, statusColor)
+                    .shadow(color: statusColor.opacity(0.35), radius: 10, y: 5)
+                    .symbolEffect(.bounce, value: appeared)
             }
-            HStack {
+            .scaleEffect(appeared || reduceMotion ? 1 : 0.7)
+            .opacity(appeared || reduceMotion ? 1 : 0)
+            .accessibilityHidden(true)
+            .padding(.bottom, 4)
+            Text(freed > 0 ? "\(verb) \(ByteFormat.string(freed))" : "\(verb) \(Plural.count(count, "item"))")
+                .font(.hero)
+                .accessibilityAddTraits(.isHeader)
+            Group {
+                if failures > 0 {
+                    Text("\(Plural.count(failures, "item")) could not be removed.")
+                } else if freed > 0 && count > 0 {
+                    Text(Plural.count(count, "item"))
+                } else {
+                    Text("All done.")
+                }
+            }
+            .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
                 if let session {
-                    Button("Undo") {
+                    Button {
                         Task {
                             let result = await Journal.shared.undo(session: session)
-                            state.show("Restored \(result.restored) items.")
+                            state.show("Restored \(Plural.count(result.restored, "item")).")
                             onAgain()
                         }
-                    }
+                    } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
                 }
                 Button("Scan Again", action: onAgain).buttonStyle(.borderedProminent)
+            }
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
+            .padding(.top, 6)
+            if count > 0 {
+                Button("View History") { state.selection = .history }
+                    .buttonStyle(.link).font(.callout)
             }
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.7)) { appeared = true } }
+        .background(IntroBackdrop(hue: failures == 0 ? .green : .orange))
     }
 }
 
 /// Bottom bar with the selection total and the primary action.
 struct ActionBar<Leading: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let selectedBytes: Int64
     let selectedCount: Int
     let actionTitle: String
@@ -148,21 +231,32 @@ struct ActionBar<Leading: View>: View {
     let action: () -> Void
 
     var body: some View {
-        HStack {
+        HStack(spacing: 14) {
             leading
             Spacer()
-            Text(selectedBytes > 0 ? "\(ByteFormat.string(selectedBytes)) selected" : "\(selectedCount) selected")
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(selectedBytes > 0 ? ByteFormat.string(selectedBytes) : "\(selectedCount) selected")
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(selectedCount == 0 ? .secondary : .primary)
+                if selectedBytes > 0 {
+                    Text("\(Plural.count(selectedCount, "item")) selected")
+                        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                }
+            }
+            .contentTransition(.numericText())
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: selectedCount)
+            .accessibilityElement(children: .combine)
             Button(role: destructive ? .destructive : nil, action: action) {
-                Text(actionTitle).frame(minWidth: 90)
+                Text(actionTitle).fontWeight(.semibold).frame(minWidth: 96)
             }
             .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
             .controlSize(.large)
             .disabled(disabled || selectedCount == 0)
         }
-        .padding(.horizontal, 20).padding(.vertical, 12)
+        .padding(.horizontal, Metrics.gutter).padding(.vertical, 11)
         .background(.bar)
+        .overlay(alignment: .top) { Divider() }
     }
 }
 
@@ -178,18 +272,37 @@ extension ActionBar where Leading == EmptyView {
 struct ModuleHeader<Trailing: View>: View {
     let title: String
     let subtitle: String
+    @Environment(AppState.self) private var state
     @ViewBuilder var trailing: Trailing
 
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.title.weight(.semibold))
-                Text(subtitle).foregroundStyle(.secondary)
+    private var heading: some View {
+        HStack(spacing: 13) {
+            if let module = state.selection {
+                ModuleIcon(module: module, size: 40)
+                    .shadow(color: module.hue.opacity(0.25), radius: 5, y: 2)
             }
-            Spacer()
-            trailing
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    .lineLimit(2)
+                Text(subtitle).foregroundStyle(.secondary).lineLimit(2)
+            }
         }
-        .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                heading.frame(minWidth: 300)
+                HStack(spacing: 8) { trailing }.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                heading
+                HStack(spacing: 8) { trailing }
+            }
+        }
+        .padding(.horizontal, Metrics.gutter).padding(.top, 18).padding(.bottom, 14)
+        .background(HeaderBackdrop(hue: state.selection?.hue ?? .accentColor))
     }
 }
 
@@ -216,7 +329,7 @@ struct FileRow: View {
             }
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                Text(url.lastPathComponent).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                 if showPath || subtitle != nil {
                     Text(subtitle ?? (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -225,6 +338,8 @@ struct FileRow: View {
             Spacer()
             Text(ByteFormat.string(size)).monospacedDigit().foregroundStyle(.secondary)
         }
+        .padding(.vertical, 3)
+        .help(url.path)
         .contextMenu { FileActions(url: url) }
         .accessibilityElement(children: .combine)
     }
@@ -240,11 +355,14 @@ struct ThumbnailView: View {
         Image(nsImage: image ?? NSWorkspace.shared.icon(forFile: url.path))
             .resizable().scaledToFit()
             .frame(width: side, height: side)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .animation(.easeOut(duration: 0.2), value: image)
             .task(id: url) {
+                image = nil
                 let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: side, height: side),
                                                            scale: NSScreen.main?.backingScaleFactor ?? 2, representationTypes: .thumbnail)
                 if let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request) {
+                    guard !Task.isCancelled else { return }
                     image = rep.nsImage
                 }
             }
@@ -291,11 +409,7 @@ final class QuickLook: NSObject, QLPreviewPanelDataSource {
 struct SafetyBadge: View {
     let level: SafetyLevel
     var body: some View {
-        Text(level.rawValue.capitalized)
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(color.opacity(0.15), in: Capsule())
-            .foregroundStyle(color)
+        Tag(text: level.rawValue.capitalized, tint: color)
             .accessibilityLabel("Safety: \(level.rawValue)")
     }
     private var color: Color {
@@ -303,17 +417,37 @@ struct SafetyBadge: View {
     }
 }
 
-/// Tri-state checkbox for groups.
+/// Tri-state checkbox for groups, drawn like the system checkbox with a larger hit area.
 struct TriStateToggle: View {
     let state: Bool?   // nil = mixed
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hover = false
+
     var body: some View {
         Button(action: action) {
-            Image(systemName: state == true ? "checkmark.square.fill" : (state == nil ? "minus.square.fill" : "square"))
-                .foregroundStyle(state == false ? Color.secondary : Color.accentColor)
-                .font(.title3)
+            let on = state != false
+            let shape = RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+            ZStack {
+                shape.fill(on ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color(nsColor: .controlBackgroundColor)))
+                shape.strokeBorder(on ? Color.black.opacity(0.08) : Color.primary.opacity(hover && isEnabled ? 0.5 : 0.3), lineWidth: on ? 0.5 : 1)
+                if on {
+                    Image(systemName: state == nil ? "minus" : "checkmark")
+                        .font(.system(size: 10, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .transition(.scale(scale: 0.4).combined(with: .opacity))
+                }
+            }
+            .frame(width: 16, height: 16)
+            .shadow(color: .black.opacity(on ? 0.12 : 0.04), radius: 0.5, y: 0.5)
+            .opacity(isEnabled ? 1 : 0.4)
+            .padding(4)
+            .contentShape(Rectangle())
+            .animation(reduceMotion ? nil : Motion.snappy, value: state)
         }
         .buttonStyle(.plain)
+        .onHover { hover = $0 }
         .accessibilityLabel("Include")
         .accessibilityValue(state == true ? "Selected" : (state == nil ? "Partially selected" : "Not selected"))
         .accessibilityAddTraits(.isToggle)
@@ -352,18 +486,24 @@ struct NoticeBanner: View {
     let symbol: String
     let text: String
     var buttonTitle: String?
+    var tint: Color = .warning
     var action: (() -> Void)?
 
     var body: some View {
-        HStack {
-            Image(systemName: symbol).foregroundStyle(Color.warning)
-            Text(text).font(.callout)
+        HStack(spacing: 10) {
+            Image(systemName: symbol).foregroundStyle(tint).font(.body.weight(.semibold))
+                .frame(width: 28, height: 28)
+                .background(tint.opacity(0.14), in: Circle())
+                .accessibilityHidden(true)
+            Text(text).font(.callout).layoutPriority(1)
             Spacer()
-            if let buttonTitle, let action { Button(buttonTitle, action: action) }
+            if let buttonTitle, let action { Button(buttonTitle, action: action).fixedSize().controlSize(.regular) }
         }
-        .padding(10)
-        .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .background(tint.opacity(0.07), in: RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous).strokeBorder(tint.opacity(0.22)))
+        .padding(.horizontal, Metrics.gutter).padding(.bottom, 8)
+        .accessibilityElement(children: .combine)
     }
 }
 

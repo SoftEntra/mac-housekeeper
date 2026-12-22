@@ -94,7 +94,7 @@ final class UninstallerModel {
                 state.refreshEnvironment()
                 if !includeBundle { select(app) }
             } catch {
-                state.show(error.localizedDescription)
+                state.show(error.localizedDescription, isError: true)
             }
             busy = false
         }
@@ -107,8 +107,8 @@ final class UninstallerModel {
             do {
                 let result = try await Uninstaller().uninstallWithHomebrew(app)
                 if result.succeeded { apps.removeAll { $0 == app }; selectedApp = nil }
-                state.show(result.succeeded ? "Uninstalled \(app.name) with Homebrew" : result.combined)
-            } catch { state.show(error.localizedDescription) }
+                state.show(result.succeeded ? "Uninstalled \(app.name) with Homebrew" : result.combined, isError: !result.succeeded)
+            } catch { state.show(error.localizedDescription, isError: true) }
             busy = false
         }
     }
@@ -151,6 +151,7 @@ struct UninstallerView: View {
                 content
             }
         }
+        .phaseTransition(model.phase)
         .navigationTitle("Uninstaller")
         .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
             for provider in providers {
@@ -162,10 +163,20 @@ struct UninstallerView: View {
         }
         .overlay {
             if dropTargeted {
-                RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [8]))
-                    .padding(8).allowsHitTesting(false)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.accentColor.opacity(0.06))
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2.5, dash: [8, 6]))
+                    Label("Drop to uninstall", systemImage: "arrow.down.app.fill")
+                        .font(.title3.weight(.semibold)).foregroundStyle(.tint)
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(.regularMaterial, in: Capsule())
+                }
+                .padding(10).allowsHitTesting(false)
+                .transition(.opacity)
             }
         }
+        .animation(Motion.hover, value: dropTargeted)
         .onAppear {
             if let url = state.pendingUninstall { state.pendingUninstall = nil; model.open(url: url) }
         }
@@ -184,7 +195,11 @@ struct UninstallerView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding(.horizontal, 20).padding(.vertical, 12)
+            .controlSize(.large)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Metrics.gutter).padding(.vertical, 12)
+            .background(HeaderBackdrop(hue: Module.uninstaller.hue))
 
             switch model.tab {
             case .all, .unused: appsSplit
@@ -208,7 +223,7 @@ struct UninstallerView: View {
         return HSplitView {
             VStack(spacing: 0) {
                 VStack(spacing: 8) {
-                    TextField("Search apps", text: $model.search).textFieldStyle(.roundedBorder)
+                    SearchField(prompt: "Search apps", text: $model.search)
                     HStack {
                         Picker("Sort", selection: $model.sort) {
                             ForEach(UninstallerModel.SortOrder.allCases) { Text($0.rawValue).tag($0) }
@@ -220,12 +235,14 @@ struct UninstallerView: View {
                     }
                 }
                 .padding(.horizontal, 12).padding(.bottom, 8)
-                List(model.visibleApps, selection: Binding(get: { model.selectedApp }, set: { model.select($0) })) { app in
+                let apps = model.visibleApps
+                List(apps, selection: Binding(get: { model.selectedApp }, set: { model.select($0) })) { app in
                     AppRow(app: app).tag(app)
                 }
                 .listStyle(.inset)
+                .overlay { if apps.isEmpty { ContentUnavailableView("No matching apps", systemImage: "magnifyingglass") } }
             }
-            .frame(minWidth: 340)
+            .frame(minWidth: 300, idealWidth: 340)
             Group {
                 if let app = model.selectedApp {
                     appDetail(app)
@@ -243,17 +260,25 @@ struct UninstallerView: View {
         let bytes = selectedFiles.reduce(Int64(0)) { $0 + $1.item.size } + (model.includeBundle ? app.bundleSize : 0)
         return VStack(spacing: 0) {
             HStack(spacing: 14) {
-                Image(nsImage: app.icon).resizable().frame(width: 56, height: 56)
+                Image(nsImage: app.icon).resizable().frame(width: 64, height: 64)
+                    .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(app.name).font(.title2.weight(.semibold))
+                    Text(app.name).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
                     Text([app.version.isEmpty ? "" : "Version \(app.version)", app.source.rawValue, app.architecture.rawValue]
                         .filter { !$0.isEmpty }.joined(separator: " · "))
                         .foregroundStyle(.secondary)
                     Text(app.lastUsed.map { "Last opened \($0.relative)" } ?? "Last opened: unknown").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(ByteFormat.string(app.bundleSize)).font(.figure)
+                    Text("App size").font(.caption).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
             }
             .padding(16)
+            .background(HeaderBackdrop(hue: Module.uninstaller.hue))
             Picker("Action", selection: $model.includeBundle) {
                 Text("Uninstall").tag(true)
                 Text("Reset (keep app)").tag(false)
@@ -272,7 +297,7 @@ struct UninstallerView: View {
                 ForEach(RelatedFile.Kind.allCases, id: \.self) { kind in
                     let files = model.related.filter { $0.kind == kind }
                     if !files.isEmpty {
-                        Section(kind.rawValue) {
+                        Section {
                             ForEach(files) { file in
                                 HStack {
                                     TriStateToggle(state: model.relatedSelection.contains(file.id)) {
@@ -280,11 +305,13 @@ struct UninstallerView: View {
                                     }
                                     FileRow(url: file.item.url, size: file.item.size)
                                     if file.confidence == .weak {
-                                        Text("Name match").font(.caption2).foregroundStyle(Color.warning).help("Matched by name only. Check before removing.")
+                                        Tag(text: "Name match", tint: .warning).help("Matched by name only. Check before removing.")
                                     }
-                                    if file.requiresRoot { Image(systemName: "lock.fill").foregroundStyle(.secondary).font(.caption) }
+                                    if file.requiresRoot { Tag(text: "Admin", symbol: "lock.fill") }
                                 }
                             }
+                        } header: {
+                            GroupHeader(title: kind.rawValue, detail: ByteFormat.string(files.reduce(Int64(0)) { $0 + $1.item.size }))
                         }
                     }
                 }
@@ -313,7 +340,7 @@ struct UninstallerView: View {
                 HStack {
                     TriStateToggle(state: model.fileSelection.contains(file.id)) { toggle(file.id) }
                     FileRow(url: file.item.url, size: file.item.size, subtitle: "\(file.kind.rawValue) · \(file.item.url.deletingLastPathComponent().path)")
-                    if file.confidence == .weak { Text("Unsure").font(.caption2).foregroundStyle(Color.warning) }
+                    if file.confidence == .weak { Tag(text: "Unsure", tint: .warning) }
                 }
             }
             .listStyle(.inset)
@@ -357,9 +384,12 @@ struct AppRow: View {
         HStack(spacing: 10) {
             Image(nsImage: app.icon).resizable().frame(width: 32, height: 32).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(app.name).lineLimit(1)
-                Text(([app.version, app.source.rawValue] + (app.isUnused ? ["unused"] : [])).filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Text(app.name).fontWeight(.medium).lineLimit(1)
+                    if app.isUnused { Tag(text: "Unused", tint: .warning) }
+                }
+                Text([app.version, app.source.rawValue].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
             Text(ByteFormat.string(app.bundleSize)).monospacedDigit().foregroundStyle(.secondary)

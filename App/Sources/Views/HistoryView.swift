@@ -3,42 +3,50 @@ import CleanerKit
 
 struct HistoryView: View {
     @Environment(AppState.self) private var state
+    @State private var confirmClear = false
     @State private var events: [HistoryEvent] = []
     @State private var undoable = Set<String>()
 
     var body: some View {
         VStack(spacing: 0) {
-            ModuleHeader(title: "\(ByteFormat.string(events.reduce(0) { $0 + $1.effectiveFreedBytes })) freed in total",
+            let freed = events.reduce(Int64(0)) { $0 + $1.effectiveFreedBytes }
+            ModuleHeader(title: freed > 0 ? "\(ByteFormat.string(freed)) freed in total" : "Activity",
                          subtitle: "Your activity stays on this Mac.") {
-                Button("Clear History", role: .destructive) { HistoryStore.clear(); load() }
+                Button("Clear History", role: .destructive) { confirmClear = true }
                     .disabled(events.isEmpty)
             }
             if events.isEmpty {
-                ContentUnavailableView("No activity yet", systemImage: "clock", description: Text("Cleanups you run appear here."))
+                ContentUnavailableView {
+                    Label("No activity yet", systemImage: "clock.arrow.circlepath")
+                } description: {
+                    Text("Cleanups you run appear here, with Undo for anything moved to the Trash.")
+                } actions: {
+                    Button("Run a Checkup") { state.selection = .smartCare }
+                }
             } else {
                 List(events) { event in
-                    HStack {
-                        Image(systemName: event.module.symbol).frame(width: 24).foregroundStyle(.tint)
-                        VStack(alignment: .leading) {
-                            Text(event.summary)
+                    HStack(spacing: 12) {
+                        ModuleIcon(module: event.module, size: 30)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(event.summary).fontWeight(.medium)
                             Text("\(event.date.formatted(date: .abbreviated, time: .shortened))\(event.itemCount > 0 ? " · \(Plural.count(event.itemCount, "item"))" : "")")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if event.isUndone {
-                            Text("Undone").font(.caption).foregroundStyle(.secondary)
-                                .padding(.horizontal, 6).padding(.vertical, 2).background(.quaternary, in: Capsule())
+                            Tag(text: "Undone", symbol: "arrow.uturn.backward")
                         } else if event.freedBytes > 0 {
-                            Text(ByteFormat.string(event.freedBytes)).monospacedDigit()
+                            Text(ByteFormat.string(event.freedBytes)).font(.body.weight(.semibold).monospacedDigit())
                         }
                         if let session = event.session, undoable.contains(session) {
-                            Button("Undo") {
+                            Button {
                                 Task {
                                     let r = await Journal.shared.undo(session: session)
                                     state.show("Restored \(Plural.count(r.restored, "item")).")
                                     load()
                                 }
-                            }
+                            } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                            .help("Restore these items from the Trash")
                         }
                     }
                 }
@@ -46,6 +54,9 @@ struct HistoryView: View {
             }
         }
         .navigationTitle("History")
+        .confirmationDialog("Clear all activity history?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Clear History", role: .destructive) { HistoryStore.clear(); load() }
+        }
         .onAppear(perform: load)
     }
 

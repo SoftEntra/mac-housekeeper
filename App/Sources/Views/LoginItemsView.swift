@@ -27,17 +27,19 @@ struct LoginItemsView: View {
             }
             if loading {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if visible.isEmpty {
+                ContentUnavailableView(showOnlyIssues ? "No issues found" : "No login items", systemImage: "power")
             } else {
                 Table(visible, selection: $selection) {
                     TableColumn("Name") { item in
                         HStack {
                             if let app = item.ownerApp {
-                                Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 18, height: 18)
+                                Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 26, height: 26)
                             } else {
                                 Image(systemName: "gearshape").frame(width: 18)
                             }
                             VStack(alignment: .leading) {
-                                Text(item.displayName).lineLimit(1)
+                                Text(item.displayName).fontWeight(.medium).lineLimit(1).help(item.displayName)
                                 Text(item.label).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                         }
@@ -49,22 +51,22 @@ struct LoginItemsView: View {
                     }.width(100)
                     TableColumn("Status") { item in
                         if item.isOrphan {
-                            Text("Broken").foregroundStyle(Color.danger)
+                            Tag(text: "Broken", tint: .danger)
                         } else if item.isDisabled {
-                            Text("Disabled").foregroundStyle(.secondary)
+                            Tag(text: "Disabled")
                         } else if item.isLoaded {
-                            Text("Running").foregroundStyle(Color.success)
+                            Tag(text: "Running", tint: .success)
                         } else {
-                            Text("Enabled")
+                            Tag(text: "Enabled", tint: .accentColor)
                         }
-                    }.width(80)
+                    }.width(90)
                     TableColumn("") { item in
                         HStack {
                             if item.kind != .helper {
                                 Toggle("Enabled", isOn: Binding(get: { !item.isDisabled }, set: { enabled in
                                     Task {
                                         let r = await LaunchItemsScanner.setEnabled(item, enabled: enabled)
-                                        if !r.succeeded { state.show("Could not change \(item.displayName): \(r.combined)") }
+                                        if !r.succeeded { state.show("Could not change \(item.displayName): \(r.combined)", isError: true) }
                                         await load()
                                     }
                                 }))
@@ -92,7 +94,8 @@ struct LoginItemsView: View {
                 Task {
                     let report = await LaunchItemsScanner.remove(item)
                     state.finished(report, module: .loginItems, summary: "Removed \(item.displayName)")
-                    state.show(report.failures.isEmpty ? "Removed \(item.displayName)" : report.failures.first?.reason ?? "Something went wrong.")
+                    state.show(report.failures.isEmpty ? "Removed \(item.displayName)" : report.failures.first?.reason ?? "Something went wrong.",
+                               isError: !report.failures.isEmpty)
                     await load()
                 }
             }

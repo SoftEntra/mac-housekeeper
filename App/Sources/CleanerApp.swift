@@ -9,11 +9,15 @@ struct CleanerApp: App {
     @AppStorage("menuBarEnabled") private var menuBarEnabled = true
 
     var body: some Scene {
-        WindowGroup("Cleaner", id: "main") {
+        WindowGroup("Mac Housekeeper", id: "main") {
             MainView()
                 .environment(state)
+                #if DEBUG
+                .debugAccessibilityOverrides()
+                #endif
                 .frame(minWidth: 960, minHeight: 640)
         }
+        .defaultSize(width: 1160, height: 810)
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(after: .appInfo) {
@@ -23,16 +27,26 @@ struct CleanerApp: App {
                 Button("Undo Last Cleanup") { Task { await state.undoLastCleanup() } }
                     .keyboardShortcut("z", modifiers: [.command])
             }
-            CommandMenu("Modules") {
-                ForEach(Array(Module.allCases.enumerated()), id: \.element) { index, module in
-                    if index < 9 {
-                        Button(module.title) { state.selection = module }
-                            .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command])
-                    } else {
-                        Button(module.title) { state.selection = module }
+            CommandGroup(replacing: .sidebar) {
+                SidebarCommand()
+            }
+            CommandMenu("Go") {
+                ForEach(Array((Area.sidebarAreas + [.history]).enumerated()), id: \.element) { index, area in
+                    Button(area.title) { state.select(area) }
+                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command])
+                }
+                Divider()
+                ForEach(Area.sidebarAreas.filter { $0.tools.count > 1 }) { area in
+                    Section(area.title) {
+                        ForEach(area.tools) { module in
+                            Button(module.title) { state.selection = module }
+                        }
                     }
                 }
             }
+            #if DEBUG
+            DesignGalleryCommands()
+            #endif
         }
 
         Settings {
@@ -45,7 +59,7 @@ struct CleanerApp: App {
                 .environment(state)
         } label: {
             Image(systemName: "sparkles")
-                .accessibilityLabel("Cleaner")
+                .accessibilityLabel("Mac Housekeeper")
         }
         .menuBarExtraStyle(.window)
     }
@@ -62,6 +76,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
         }
         Task { @MainActor in AppState.shared.refreshEnvironment() }
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "OpenDesignGallery") {
+            Task { @MainActor in DesignGallery.show() }
+        }
+        #endif
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -76,6 +95,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 AppState.shared.selection = .uninstaller
             }
         }
+    }
+}
+
+/// View ▸ Collapse Sidebar (⌃⌘S): switches the sidebar between the full panel and the icon rail.
+private struct SidebarCommand: View {
+    @AppStorage("sidebarCollapsed") private var collapsed = false
+
+    var body: some View {
+        Button(collapsed ? "Expand Sidebar" : "Collapse Sidebar") { collapsed.toggle() }
+            .keyboardShortcut("s", modifiers: [.control, .command])
     }
 }
 
