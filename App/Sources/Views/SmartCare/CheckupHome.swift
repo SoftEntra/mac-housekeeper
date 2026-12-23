@@ -10,8 +10,8 @@ struct CheckupHome: View {
         DockedScroll {
             VStack(alignment: .leading, spacing: 26) {
                 ViewThatFits(in: .horizontal) {
-                    top(headlineWidth: 460, artworkSize: 300)
-                    top(headlineWidth: 384, artworkSize: 230)
+                    top(headlineWidth: 460, artworkSize: 340)
+                    top(headlineWidth: 384, artworkSize: 244)
                 }
                 if !state.hasFullDiskAccess { AccessNotice() }
                 HStack(spacing: 24) {
@@ -35,7 +35,7 @@ struct CheckupHome: View {
         HStack(spacing: 0) {
             headline.frame(width: headlineWidth, alignment: .leading)
             Spacer(minLength: 24)
-            CheckupOrb(size: artworkSize)
+            CheckupArtwork(size: artworkSize)
         }
     }
 

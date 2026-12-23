@@ -33,9 +33,9 @@ enum CheckupLane: String, CaseIterable, Identifiable {
     var title: String { area.title }
 }
 
-/// The Smart Care illustration: a glowing glass core with the five areas on an orbit around it.
+/// The Smart Care illustration: a laptop with the five areas on an orbit around it.
 /// While scanning, a light sweeps the orbit and each area shows its own progress, then a badge when its check is done.
-struct CheckupOrb: View {
+struct CheckupArtwork: View {
     enum LaneState: Equatable {
         case waiting
         case scanning(Double)
@@ -49,61 +49,39 @@ struct CheckupOrb: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var style: SceneStyle { scene ?? SceneStyle(.smartCare) }
-    private var orbitRadius: CGFloat { size * 0.4 }
+    /// The orbit is an ellipse, so the wide laptop fits inside it.
+    private var orbit: CGSize { CGSize(width: size * 0.41, height: size * 0.35) }
+    private var height: CGFloat { size * 0.9 }
     private var satellite: CGFloat { max(30, size * 0.15) }
 
     var body: some View {
         ZStack {
             BreathingGlow(color: style.glow, restingOpacity: 0.32)
                 .frame(width: size * 1.2, height: size * 1.2)
-            Circle()
-                .stroke(.white.opacity(0.06), style: StrokeStyle(lineWidth: 1, dash: [2, 6]))
-                .frame(width: size * 0.56, height: size * 0.56)
-            Circle()
+            Ellipse()
                 .strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom))
-                .frame(width: orbitRadius * 2, height: orbitRadius * 2)
+                .frame(width: orbit.width * 2, height: orbit.height * 2)
             if isScanning && !reduceMotion {
                 SpinnerRing(lineWidth: 2, color: .white.opacity(0.7), period: 3.2, length: 0.16)
-                    .frame(width: orbitRadius * 2, height: orbitRadius * 2)
+                    .frame(width: orbit.width * 2, height: orbit.width * 2)
+                    .scaleEffect(x: 1, y: orbit.height / orbit.width)
             }
-            core
+            LaptopIllustration(width: size * 0.56, isScanning: isScanning)
+                .offset(y: -size * 0.02)
             ForEach(Array(CheckupLane.allCases.enumerated()), id: \.element) { index, lane in
                 let angle = Angle.degrees(-90 + Double(index) * 72)
                 SatelliteView(lane: lane, state: states[lane] ?? .waiting, isScanning: isScanning, side: satellite)
-                    .offset(x: cos(angle.radians) * orbitRadius, y: sin(angle.radians) * orbitRadius)
+                    .offset(x: cos(angle.radians) * orbit.width, y: sin(angle.radians) * orbit.height)
             }
         }
-        .frame(width: size, height: size)
+        .frame(width: size, height: height)
         .accessibilityHidden(true)
-    }
-
-    private var core: some View {
-        let side = size * 0.4
-        return ZStack {
-            Circle().fill(RadialGradient(colors: [style.accentTop, style.accentBottom, style.flat],
-                                         center: UnitPoint(x: 0.38, y: 0.3), startRadius: 0, endRadius: side * 0.78))
-            // Glass highlight across the top of the sphere.
-            Ellipse()
-                .fill(LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0)], startPoint: .top, endPoint: .bottom))
-                .frame(width: side * 0.66, height: side * 0.38)
-                .offset(y: -side * 0.24)
-            Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.05), style.glow.opacity(0.7)],
-                                                 startPoint: .top, endPoint: .bottom), lineWidth: 1.5)
-            Image(systemName: "sparkles")
-                .font(.system(size: side * 0.36, weight: .semibold))
-                .foregroundStyle(.white)
-                .shadow(color: style.accentBottom.opacity(0.9), radius: 6, y: 2)
-                .symbolEffect(.pulse, options: .repeating, isActive: isScanning && !reduceMotion)
-        }
-        .frame(width: side, height: side)
-        .compositingGroup()
-        .shadow(color: style.glow.opacity(0.55), radius: side * 0.22)
     }
 }
 
 private struct SatelliteView: View {
     let lane: CheckupLane
-    let state: CheckupOrb.LaneState
+    let state: CheckupArtwork.LaneState
     let isScanning: Bool
     let side: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -184,10 +162,10 @@ struct SuccessEmblem: View {
     }
 }
 
-#Preview("Checkup orb") {
+#Preview("Checkup artwork") {
     HStack(spacing: 40) {
-        CheckupOrb(size: 260)
-        CheckupOrb(states: [.junk: .done(needsAttention: false), .security: .scanning(0.4), .performance: .scanning(0.1)],
+        CheckupArtwork(size: 260)
+        CheckupArtwork(states: [.junk: .done(needsAttention: false), .security: .scanning(0.4), .performance: .scanning(0.1)],
                    isScanning: true, size: 260)
         SuccessEmblem()
     }

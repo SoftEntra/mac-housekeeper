@@ -32,7 +32,7 @@ One object per area, drawn as 2–4 layered vector PDFs (decision D4) so the lay
 
 | Area | Object | Layers |
 |---|---|---|
-| Checkup | Glass core with the five area moons on a tilted orbit (built: `CheckupOrb`) | halo, back of the orbit, core, front of the orbit with moons |
+| Checkup | Glass core with the five area moons on a tilted orbit (built: `CheckupArtwork`) | halo, back of the orbit, core, front of the orbit with moons |
 | Cleanup | A cluster of glass bubbles rising, the largest catching the light | halo, back bubbles, front bubble, glints |
 | Protection | A faceted glass shield with a soft inner glow and an etched check | halo, shield, inner light, check |
 | Performance | A glass dial; a streak of light traces the needle | halo, dial, needle, light streak |
@@ -93,7 +93,8 @@ hue appears as glow; it is never a bright full-bleed colour behind text.
   tiles at either end.
 - **Checkup before a scan:** headline and illustration side by side, then four cards saying what a scan covers with the
   144 pt scan button on their right (blue to violet, inside a bright ring), then one glass status bar: free space, last
-  checkup and status. The status says "All good" only when every check ran and found nothing.
+  checkup and status. The illustration is a generic laptop, drawn in code, with the five areas on an orbit around it;
+  the same drawing shows each area's progress during a scan. The status says "All good" only when every check ran and found nothing.
 - **Review screens:** tool tabs at the top left, a title row with search and sort, two glass panes (categories
   290 pt, items flexible) and a floating action capsule at the bottom.
 - Spacing on an 8 pt grid (8, 12, 16, 24, 40, 56). Radii: window 16, glass panels 18, rows 11, tiles 7–10, pills 999.

@@ -46,7 +46,7 @@ final class SmartCareModel {
 }
 
 /// The home screen. Every phase sits on the Smart Care scene (the success scene once a cleanup is done), with the
-/// checkup orb as its illustration and the circular primary button at the bottom.
+/// checkup artwork as its illustration and the circular primary button at the bottom.
 struct SmartCareView: View {
     @Environment(AppState.self) private var state
     @State private var model = SmartCareModel()
@@ -86,7 +86,7 @@ struct SmartCareView: View {
     // MARK: Scanning
 
     private var scanning: some View {
-        SmartCareStage(orb: CheckupOrb(states: laneStates, isScanning: true)) {
+        SmartCareStage(artwork: CheckupArtwork(states: laneStates, isScanning: true)) {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 12) {
                     Eyebrow("Checkup")
@@ -146,7 +146,7 @@ struct SmartCareView: View {
     // MARK: Working and done
 
     private func working(_ message: String) -> some View {
-        SmartCareStage(orb: CheckupOrb(states: doneStates, isScanning: true)) {
+        SmartCareStage(artwork: CheckupArtwork(states: doneStates, isScanning: true)) {
             VStack(alignment: .leading, spacing: 12) {
                 Eyebrow("Checkup")
                 Text(message).font(.display).accessibilityAddTraits(.isHeader)
@@ -223,8 +223,8 @@ struct SmartCareView: View {
         if case let .scanning(_, message) = model.phase, !message.isEmpty { message } else { " " }
     }
 
-    private var laneStates: [CheckupLane: CheckupOrb.LaneState] {
-        var states: [CheckupLane: CheckupOrb.LaneState] = [:]
+    private var laneStates: [CheckupLane: CheckupArtwork.LaneState] {
+        var states: [CheckupLane: CheckupArtwork.LaneState] = [:]
         for lane in CheckupLane.allCases {
             let progress = model.progress[lane.rawValue]?.0 ?? 0
             states[lane] = progress >= 1 ? .done(needsAttention: false) : progress > 0 ? .scanning(progress) : .waiting
@@ -232,8 +232,8 @@ struct SmartCareView: View {
         return states
     }
 
-    private var doneStates: [CheckupLane: CheckupOrb.LaneState] {
-        var states: [CheckupLane: CheckupOrb.LaneState] = [:]
+    private var doneStates: [CheckupLane: CheckupArtwork.LaneState] {
+        var states: [CheckupLane: CheckupArtwork.LaneState] = [:]
         for result in model.results {
             guard let lane = CheckupLane(checkID: result.checkID) else { continue }
             states[lane] = .done(needsAttention: result.needsAttention)
@@ -289,17 +289,17 @@ extension CheckResult {
 
 // MARK: - Layout
 
-/// Two columns (text, orb) above a pinned action dock; the orb moves above the text when the window is narrow.
+/// Two columns (text, artwork) above a pinned action dock; the artwork moves above the text when the window is narrow.
 private struct SmartCareStage<Leading: View, Actions: View>: View {
-    let orb: CheckupOrb
+    let artwork: CheckupArtwork
     @ViewBuilder let leading: Leading
     @ViewBuilder let actions: Actions
 
     var body: some View {
         DockedScroll {
             ViewThatFits(in: .horizontal) {
-                columns(orbSize: 320, textWidth: 460, spacing: 56)
-                columns(orbSize: 240, textWidth: 380, spacing: 36)
+                columns(artworkSize: 320, textWidth: 460, spacing: 56)
+                columns(artworkSize: 240, textWidth: 380, spacing: 36)
                 VStack(spacing: 26) {
                     sized(240)
                     leading.frame(maxWidth: 460, alignment: .leading)
@@ -311,17 +311,17 @@ private struct SmartCareStage<Leading: View, Actions: View>: View {
         }
     }
 
-    private func columns(orbSize: CGFloat, textWidth: CGFloat, spacing: CGFloat) -> some View {
+    private func columns(artworkSize: CGFloat, textWidth: CGFloat, spacing: CGFloat) -> some View {
         HStack(alignment: .center, spacing: spacing) {
             leading.frame(width: textWidth, alignment: .leading)
-            sized(orbSize)
+            sized(artworkSize)
         }
     }
 
-    private func sized(_ side: CGFloat) -> CheckupOrb {
-        var orb = orb
-        orb.size = side
-        return orb
+    private func sized(_ side: CGFloat) -> CheckupArtwork {
+        var artwork = artwork
+        artwork.size = side
+        return artwork
     }
 }
 
@@ -413,11 +413,11 @@ private struct LaneRow: View {
 
 private struct ResultsHeader: View {
     let reclaimable: Int64
-    let states: [CheckupLane: CheckupOrb.LaneState]
+    let states: [CheckupLane: CheckupArtwork.LaneState]
 
     var body: some View {
         HStack(alignment: .center, spacing: 32) {
-            CheckupOrb(states: states, size: 190)
+            CheckupArtwork(states: states, size: 190)
             VStack(alignment: .leading, spacing: 10) {
                 Eyebrow("Scan complete")
                 if reclaimable > 0 {
