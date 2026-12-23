@@ -84,6 +84,10 @@ final class LaptopSceneView: AmbientLayerView {
         let geometry = Geometry(size: size, orbits: orbits)
         let opens = configuration.moves && orbits && !Self.hasOpened
         if orbits { Self.hasOpened = true }
+        if opens {
+            isOpening = true
+            super.setPaused(false)
+        }
 
         stage.addSublayer(lightPool(geometry))
         if orbits { stage.addSublayer(orbitLine(geometry)) }
@@ -99,7 +103,6 @@ final class LaptopSceneView: AmbientLayerView {
         }
         updateBeam()
         if opens {
-            isOpening = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
                 guard let self else { return }
                 isOpening = false
