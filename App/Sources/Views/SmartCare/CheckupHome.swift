@@ -5,6 +5,7 @@ import CleanerKit
 struct CheckupHome: View {
     let scan: () -> Void
     @Environment(AppState.self) private var state
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         DockedScroll {
@@ -39,10 +40,17 @@ struct CheckupHome: View {
         }
     }
 
+    /// Blue to violet on the word "checkup"; plain white under Increase Contrast.
+    private var accent: AnyShapeStyle {
+        contrast == .increased
+            ? AnyShapeStyle(.white)
+            : AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x5CC4FF), Color(hex: 0xCFA0FF)], startPoint: .leading, endPoint: .trailing))
+    }
+
     private var headline: some View {
         VStack(alignment: .leading, spacing: 12) {
             Eyebrow("Checkup")
-            Text("Give your Mac a checkup").font(.display).fixedSize(horizontal: false, vertical: true)
+            Text("Give your Mac a \(Text("checkup").foregroundStyle(accent))").font(.display).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text("One scan looks for junk, security risks, startup slowdowns, app problems and clutter.")
                 .font(.title3).foregroundStyle(.sceneSecondary).fixedSize(horizontal: false, vertical: true)
