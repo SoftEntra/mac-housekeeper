@@ -17,7 +17,7 @@ Clear junk, uninstall apps completely, see what fills your disk, find duplicates
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/SoftEntra/mac-housekeeper?style=flat&color=f5b301)](https://github.com/SoftEntra/mac-housekeeper)
 
-[Features](#what-it-does) · [Comparison](#how-it-compares) · [Install](#install) · [Safety](#safe-by-design) · [FAQ](#faq) · [Website](https://www.softentra.com/apps/mac-housekeeper)
+[Comparison](#how-it-compares) · [Features](#what-it-does) · [Install](#install) · [Safety](#safe-by-design) · [FAQ](#faq) · [Website](https://www.softentra.com/apps/mac-housekeeper)
 
 <img src="docs/screenshots/checkup.webp" alt="The Checkup screen in Mac Housekeeper">
 
@@ -33,6 +33,29 @@ A cleaner needs deep access to your Mac, so you should be able to see exactly wh
 - 🙈 **Your data stays on your Mac.** There are no analytics and no crash reporters. Photo analysis runs on your Mac.
 - 🧑‍💻 **Knows developer junk.** Xcode, Homebrew, npm, Yarn, pnpm, pip, CocoaPods, Gradle, Go, Cargo, JetBrains, VS Code and Docker.
 - 🍎 **Native Swift.** Built with SwiftUI for Apple silicon and Intel, in a download of about 10 MB.
+
+## How it compares
+
+| | **Mac Housekeeper** | [CleanMyMac](https://macpaw.com/cleanmymac) | [Mole](https://mole.fit) | [OnyX](https://www.titanium-software.fr/en/onyx.html) | [Pearcleaner](https://github.com/alienator88/Pearcleaner) |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **Price** | **Free** | $39.95/year or $119.95 once | App: $19 once<br>CLI: free | Free | Free |
+| **Source code** | **Open (GPL-3.0)** | Closed | App: closed<br>CLI: open (GPL-3.0) | Closed | Source-available |
+| System junk and caches | ✅ | ✅ | ✅ | ✅ | Partly |
+| App uninstaller | ✅ | ✅ | ✅ | ✅ | ✅ |
+| App updates | ✅ | ✅ | ✅ | – | ✅ |
+| Disk map | ✅ | ✅ | ✅ | – | – |
+| Duplicate files | ✅ | ✅ | – | – | – |
+| Similar photos | ✅ | ✅ | – | – | – |
+| Local copies of cloud files | ✅ | ✅ | – | – | – |
+| Login and background items | ✅ | ✅ | ✅ | – | ✅ |
+| Maintenance tasks | ✅ | ✅ | ✅ | ✅ | – |
+| Live system monitor | ✅ | ✅ | ✅ | – | – |
+| Security | Audit | Malware removal | – | – | – |
+| Command-line tool | ✅ (build from source) | – | ✅ | – | ✅ |
+
+<sub>Checked on 23 December 2026 against each product's own website, support pages or README. "–" means we didn't find the feature listed there. Prices are for one license in USD and may change. Product names belong to their owners. Spotted a mistake? <a href="https://github.com/SoftEntra/mac-housekeeper/issues/new/choose">Tell us</a> and we'll fix it.</sub>
+
+**When another app may suit you better:** choose CleanMyMac if you want malware removal and an app Apple has already notarized. Mole's CLI is great if you live in the terminal. OnyX has builds for much older versions of macOS.
 
 ## See it in action
 
@@ -82,29 +105,6 @@ An interactive map of any disk or folder. In [our benchmarks](docs/BENCHMARKS.md
 - **Login Items:** every launch agent, daemon, helper and login item, with who signed it. Enable, disable or remove them.
 - **Maintenance:** flush DNS, reindex Spotlight, rebuild Launch Services, thin snapshots, verify the disk and clear font caches.
 - **System Monitor:** CPU, memory pressure, disk, network, battery health, connected devices and a speed test, plus a menu bar view with alerts.
-
-## How it compares
-
-| | **Mac Housekeeper** | [CleanMyMac](https://macpaw.com/cleanmymac) | [Mole](https://mole.fit) | [OnyX](https://www.titanium-software.fr/en/onyx.html) | [Pearcleaner](https://github.com/alienator88/Pearcleaner) |
-|---|:---:|:---:|:---:|:---:|:---:|
-| **Price** | **Free** | $39.95/year or $119.95 once | App: $19 once<br>CLI: free | Free | Free |
-| **Source code** | **Open (GPL-3.0)** | Closed | App: closed<br>CLI: open (GPL-3.0) | Closed | Source-available |
-| System junk and caches | ✅ | ✅ | ✅ | ✅ | Partly |
-| App uninstaller | ✅ | ✅ | ✅ | ✅ | ✅ |
-| App updates | ✅ | ✅ | ✅ | – | ✅ |
-| Disk map | ✅ | ✅ | ✅ | – | – |
-| Duplicate files | ✅ | ✅ | – | – | – |
-| Similar photos | ✅ | ✅ | – | – | – |
-| Local copies of cloud files | ✅ | ✅ | – | – | – |
-| Login and background items | ✅ | ✅ | ✅ | – | ✅ |
-| Maintenance tasks | ✅ | ✅ | ✅ | ✅ | – |
-| Live system monitor | ✅ | ✅ | ✅ | – | – |
-| Security | Audit | Malware removal | – | – | – |
-| Command-line tool | ✅ (build from source) | – | ✅ | – | ✅ |
-
-<sub>Checked on 23 December 2026 against each product's own website, support pages or README. "–" means we didn't find the feature listed there. Prices are for one license in USD and may change. Product names belong to their owners. Spotted a mistake? <a href="https://github.com/SoftEntra/mac-housekeeper/issues/new/choose">Tell us</a> and we'll fix it.</sub>
-
-**When another app may suit you better:** choose CleanMyMac if you want malware removal and an app Apple has already notarized. Mole's CLI is great if you live in the terminal. OnyX has builds for much older versions of macOS.
 
 ## Safe by design
 
