@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import DesignTokens
 
 /// The signature circular primary button of scan screens: *Scan* → a progress ring with *Stop* → *Clean*.
 ///
@@ -19,6 +20,10 @@ struct HeroActionButton: View {
     var phase: Phase = .ready
     var stopTitle = "Stop"
     var size: CGFloat = Metrics.heroButton
+    /// Shown above the title while the button is ready.
+    var symbol: String?
+    /// The Checkup screen's look: a blue to violet disk inside a bright ring.
+    var isProminent = false
     /// Whether Return triggers the button. A window can have only one default action.
     var isDefaultAction = true
     let action: () -> Void
@@ -41,7 +46,8 @@ struct HeroActionButton: View {
         } label: {
             label
         }
-        .buttonStyle(HeroButtonStyle(size: size, style: scene ?? SceneStyle(.smartCare), isRunning: isRunning, progress: progress))
+        .buttonStyle(HeroButtonStyle(size: size, style: scene ?? SceneStyle(.smartCare), isRunning: isRunning, progress: progress,
+                                     isProminent: isProminent))
         .keyboardShortcut(shortcut)
         .disabled(isRunning && stop == nil)
         .accessibilityLabel(isRunning ? stopTitle : title)
@@ -60,8 +66,13 @@ struct HeroActionButton: View {
 
     private var label: some View {
         VStack(spacing: 1) {
+            if let symbol, !isRunning {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.2, weight: .semibold))
+                    .padding(.bottom, size * 0.035)
+            }
             Text(isRunning ? stopTitle : title)
-                .font(.system(size: size * 0.19, weight: .semibold, design: .rounded))
+                .font(.system(size: size * (symbol == nil ? 0.19 : 0.15), weight: .semibold, design: .rounded))
             if isRunning, let progress {
                 Text(progress, format: .percent.precision(.fractionLength(0)))
                     .font(.system(size: size * 0.12, weight: .medium, design: .rounded).monospacedDigit())
@@ -82,9 +93,11 @@ private struct HeroButtonStyle: ButtonStyle {
     let style: SceneStyle
     let isRunning: Bool
     let progress: Double?
+    let isProminent: Bool
 
     func makeBody(configuration: Configuration) -> some View {
-        HeroButtonBody(configuration: configuration, size: size, style: style, isRunning: isRunning, progress: progress)
+        HeroButtonBody(configuration: configuration, size: size, style: style, isRunning: isRunning, progress: progress,
+                       isProminent: isProminent)
     }
 }
 
@@ -94,6 +107,7 @@ private struct HeroButtonBody: View {
     let style: SceneStyle
     let isRunning: Bool
     let progress: Double?
+    let isProminent: Bool
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
@@ -106,7 +120,11 @@ private struct HeroButtonBody: View {
     var body: some View {
         ZStack {
             glow
-            if isRunning { ring.transition(.scale(scale: 0.86).combined(with: .opacity)) }
+            if isRunning {
+                ring.transition(.scale(scale: 0.86).combined(with: .opacity))
+            } else if isProminent {
+                halo
+            }
             disk
             configuration.label
         }
@@ -140,6 +158,18 @@ private struct HeroButtonBody: View {
             .opacity(showsGlow ? 1 : 0)
     }
 
+    /// The bright ring of the prominent look, with a dark gap between it and the disk.
+    private var halo: some View {
+        ZStack {
+            Circle().fill(.black.opacity(0.18))
+            Circle().strokeBorder(LinearGradient(colors: [Color(rgb: ScanButtonTokens.leading).blended(with: .white, fraction: 0.35),
+                                                          Color(rgb: ScanButtonTokens.trailing).blended(with: .white, fraction: 0.25)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2.5)
+        }
+        .frame(width: size * 1.16, height: size * 1.16)
+        .shadow(color: style.glow.opacity(contrast == .increased ? 0 : 0.7), radius: size * 0.08)
+    }
+
     private var ring: some View {
         ZStack {
             Circle().stroke(.white.opacity(0.14), lineWidth: lineWidth)
@@ -162,7 +192,12 @@ private struct HeroButtonBody: View {
 
     private var disk: some View {
         ZStack {
-            Circle().fill(LinearGradient(colors: [style.accentTop, style.accentBottom], startPoint: .top, endPoint: .bottom))
+            if isProminent {
+                Circle().fill(LinearGradient(colors: [Color(rgb: ScanButtonTokens.leading), Color(rgb: ScanButtonTokens.trailing)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+            } else {
+                Circle().fill(LinearGradient(colors: [style.accentTop, style.accentBottom], startPoint: .top, endPoint: .bottom))
+            }
             // Soft light from above, faded out before the label so it keeps its contrast.
             Circle().fill(RadialGradient(colors: [.white.opacity(0.22), .white.opacity(0)], center: UnitPoint(x: 0.5, y: 0.06),
                                          startRadius: 0, endRadius: size * 0.5))

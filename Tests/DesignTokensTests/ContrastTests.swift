@@ -49,6 +49,13 @@ struct SceneContrastTests {
         #expect(RGB.contrast(.white, palette.accentBottom) >= 4.5)
     }
 
+    /// The symbol and title need 3:1 as large graphics and text; the title sits below the highlight.
+    @Test("The large scan button is readable at both ends", arguments: [ScanButtonTokens.leading, ScanButtonTokens.trailing])
+    func scanButton(_ color: RGB) {
+        #expect(RGB.contrast(.white, RGB.white.composited(over: color, opacity: ScanButtonTokens.highlight)) >= 3)
+        #expect(RGB.contrast(.white, color) >= 4)
+    }
+
     @Test("Every scene has a 3×3 mesh")
     func meshShape() {
         for key in SceneKey.allCases {

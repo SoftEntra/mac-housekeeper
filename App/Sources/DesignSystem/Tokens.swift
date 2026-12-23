@@ -12,6 +12,8 @@ enum Metrics {
     static let glassRadius: CGFloat = 18
     /// Diameter of the circular primary button on scan screens.
     static let heroButton: CGFloat = 104
+    /// Diameter of the large scan button on the Checkup screen.
+    static let scanButton: CGFloat = 144
 }
 
 enum Motion {

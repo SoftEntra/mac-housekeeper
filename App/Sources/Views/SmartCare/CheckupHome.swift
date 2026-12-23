@@ -9,30 +9,33 @@ struct CheckupHome: View {
     var body: some View {
         DockedScroll {
             VStack(alignment: .leading, spacing: 26) {
-                HStack(spacing: 24) {
-                    headline.frame(maxWidth: 460, alignment: .leading)
-                    Spacer(minLength: 0)
-                    ViewThatFits(in: .horizontal) {
-                        CheckupOrb(size: 300)
-                        CheckupOrb(size: 230)
-                    }
+                ViewThatFits(in: .horizontal) {
+                    top(headlineWidth: 460, artworkSize: 300)
+                    top(headlineWidth: 384, artworkSize: 230)
                 }
                 if !state.hasFullDiskAccess { AccessNotice() }
-                FeatureCards()
+                HStack(spacing: 24) {
+                    FeatureCards()
+                    HeroActionButton(title: "Scan Now", size: Metrics.scanButton, symbol: "magnifyingglass", isProminent: true, action: scan)
+                }
             }
             .frame(maxWidth: 1000)
             .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 24)
         } dock: {
-            VStack(spacing: 0) {
-                ActionDock(center: {
-                    HeroActionButton(title: "Scan", action: scan)
-                    Label("Nothing is removed until you choose", systemImage: "lock.shield")
-                        .font(.callout).foregroundStyle(.sceneSecondary)
-                })
-                CheckupStatusBar()
-                    .frame(maxWidth: 1000)
-                    .padding(.horizontal, 28).padding(.bottom, 24)
+            VStack(spacing: 12) {
+                CheckupStatusBar().frame(maxWidth: 1000)
+                Label("Nothing is removed until you choose", systemImage: "lock.shield")
+                    .font(.callout).foregroundStyle(.sceneSecondary)
             }
+            .padding(.horizontal, 28).padding(.bottom, 18)
+        }
+    }
+
+    private func top(headlineWidth: CGFloat, artworkSize: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            headline.frame(width: headlineWidth, alignment: .leading)
+            Spacer(minLength: 24)
+            CheckupOrb(size: artworkSize)
         }
     }
 
@@ -73,12 +76,12 @@ private struct FeatureCard: View {
             GlyphTile(symbol: area.symbol, palette: area.palette, size: 38)
                 .shadow(color: area.palette.bottom.opacity(0.5), radius: 8, y: 3)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline).lineLimit(1)
+                Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.85)
                 Text(detail).font(.callout).foregroundStyle(.sceneSecondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 68, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 84, alignment: .leading)
         .glassPanel(radius: 16)
         .accessibilityElement(children: .combine)
     }

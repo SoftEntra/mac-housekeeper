@@ -47,8 +47,9 @@ struct CheckupStatusBar: View {
     private var status: some View {
         switch state.checkupStatus {
         case .notChecked:
+            // A scheduled background scan sets the last checkup's date without saving what it found.
             StatusCell(symbol: "questionmark.circle.fill", tint: .white, title: "Status",
-                       value: "Not checked yet", detail: "Scan to see how your Mac is doing")
+                       value: state.settings.lastSmartCare == nil ? "Not checked yet" : "No results yet", detail: "Scan to see how your Mac is doing")
         case let .review(areas):
             StatusCell(symbol: "exclamationmark.circle.fill", tint: .sceneNotice, title: "Status", tintsValue: true,
                        value: "\(Plural.count(areas.count, "area")) to review",

@@ -74,6 +74,14 @@ public struct ScenePalette: Equatable, Sendable {
     }
 }
 
+/// The large scan button on the Checkup screen: blue to violet, dark enough at both ends for its white label.
+public enum ScanButtonTokens {
+    public static let leading = RGB(hex: 0x2478E8)
+    public static let trailing = RGB(hex: 0x7A35E0)
+    /// White light on the button's upper half, where the symbol sits.
+    public static let highlight = 0.12
+}
+
 /// White text on a scene, at three levels of emphasis.
 public enum TextRole: CaseIterable, Sendable {
     /// Headlines, figures and labels.

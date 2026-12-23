@@ -91,6 +91,9 @@ hue appears as glow; it is never a bright full-bleed colour behind text.
 - **Scan screens:** text column on the left (at most 400 pt), illustration on the right (about 400 pt), and an action
   dock at the bottom centre. The dock holds the 104 pt round button, one caption line under it, and optional glass
   tiles at either end.
+- **Checkup before a scan:** headline and illustration side by side, then four cards saying what a scan covers with the
+  144 pt scan button on their right (blue to violet, inside a bright ring), then one glass status bar: free space, last
+  checkup and status. The status says "All good" only when every check ran and found nothing.
 - **Review screens:** tool tabs at the top left, a title row with search and sort, two glass panes (categories
   290 pt, items flexible) and a floating action capsule at the bottom.
 - Spacing on an 8 pt grid (8, 12, 16, 24, 40, 56). Radii: window 16, glass panels 18, rows 11, tiles 7–10, pills 999.
