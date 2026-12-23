@@ -200,7 +200,7 @@ Split `App/Sources/Views/Appearance.swift` into `App/Sources/DesignSystem/` (`Sc
   focus ring only shows for keyboard focus. Figures and the attention dot come from the last checkup
   (`AreaBadges`, saved across launches), and a cleanup in an area clears that area's figure.
   **Change from the mockup:** the collapsed rail is 76 pt, not 60, so the traffic lights fit inside it. Collapse is
-  View ▸ Collapse Sidebar (⌃⌘S); there is no on-screen toggle.
+  the toolbar button beside the traffic lights, or View ▸ Collapse Sidebar (⌃⌘S).
 - **P2.4 so far:** areas replace `SidebarGroup`, a tab strip switches tools, each area remembers its last tool, and
   the Go menu has ⌘1–8 for the areas. `AppState.selection` is still a `Module`, so every old route (recommendations,
   the menu bar, Dock drops) still works unchanged. The D3 renames are done in the app's visible text; the CLI,

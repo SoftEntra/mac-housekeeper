@@ -28,6 +28,7 @@ struct MainView: View {
         .onPreferenceChange(RequestedScenePreference.self) { requestedScene = $0 }
         .animation(reduceMotion ? nil : Motion.snappy, value: sidebarCollapsed)
         .toolbar {
+            sidebarItem
             // Without a window title the toolbar has no flexible space, so this pushes Settings to the trailing edge.
             ToolbarItem(placement: .automatic) { Spacer() }
             settingsItem
@@ -41,6 +42,26 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.refreshEnvironment()
         }
+    }
+
+    @ToolbarContentBuilder
+    private var sidebarItem: some ToolbarContent {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            ToolbarItem(placement: .navigation) { sidebarButton }.sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .navigation) { sidebarButton }
+        }
+        #else
+        ToolbarItem(placement: .navigation) { sidebarButton }
+        #endif
+    }
+
+    private var sidebarButton: some View {
+        let title = sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"
+        return Button { sidebarCollapsed.toggle() } label: { Label(title, systemImage: "sidebar.leading") }
+            .buttonStyle(SceneToolbarButtonStyle(turnsOnHover: false))
+            .help("\(title) (⌃⌘S)")
     }
 
     /// The system's glass behind toolbar buttons follows the window's appearance, so in light mode it is a pale disk on
@@ -131,10 +152,14 @@ struct MainView: View {
 
 /// A round, faintly lit icon button for the toolbar, which sits on the scene.
 private struct SceneToolbarButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { ButtonBody(configuration: configuration) }
+    /// Turns the symbol a little on hover, which suits the gear.
+    var turnsOnHover = true
+
+    func makeBody(configuration: Configuration) -> some View { ButtonBody(configuration: configuration, turnsOnHover: turnsOnHover) }
 
     private struct ButtonBody: View {
         let configuration: ButtonStyleConfiguration
+        let turnsOnHover: Bool
         @State private var hover = false
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @Environment(\.colorSchemeContrast) private var contrast
@@ -144,7 +169,7 @@ private struct SceneToolbarButtonStyle: ButtonStyle {
                 .labelStyle(.iconOnly)
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(.white)
-                .rotationEffect(.degrees(hover && !reduceMotion ? 45 : 0))
+                .rotationEffect(.degrees(turnsOnHover && hover && !reduceMotion ? 45 : 0))
                 .frame(width: 32, height: 32)
                 .background(Circle().fill(.white.opacity(configuration.isPressed ? 0.24 : hover ? 0.18 : 0.1)))
                 .overlay(Circle().strokeBorder(.white.opacity(contrast == .increased ? 0.75 : 0.14)))
