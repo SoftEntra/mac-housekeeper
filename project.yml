@@ -18,6 +18,10 @@ settings:
     ENABLE_HARDENED_RUNTIME: YES
     DEAD_CODE_STRIPPING: YES
     SWIFT_STRICT_CONCURRENCY: complete
+  configs:
+    Release:
+      # Without this, Xcode adds get-task-allow, which lets other programs attach to the app and its helper.
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
 packages:
   CleanerPackage:
     path: .
