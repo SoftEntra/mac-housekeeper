@@ -109,7 +109,7 @@ replaces it (mockup 7):
   without scrolling at 960×640.
 - Rows are 38 pt: a 24 pt tile in the area's gradient with a 15 pt white glyph, a 13 pt semibold label, and a
   trailing badge (12 pt, secondary, tabular digits) with a figure from the last scan.
-- Selection is a glass pill (white 16% with a 1 pt inner edge) that slides between rows. Hover is white 7%. Keyboard
+- Selection is a pill in the area's accent colour (its darker end, so white text keeps 4.5:1) that slides between rows. Hover is white 7%. Keyboard
   focus is a 2 pt `#B4A6FF` ring. "Needs attention" is a rose dot that VoiceOver reads out.
 - Collapsed, it becomes a 76 pt rail of tiles with dot badges and tooltips (the mockup shows 60 pt; 76 pt keeps the
   traffic lights inside it).

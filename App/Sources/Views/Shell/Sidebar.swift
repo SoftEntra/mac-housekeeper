@@ -128,17 +128,20 @@ private struct SidebarRow: View {
                     if let text = badge?.text {
                         Text(text)
                             .font(.system(size: 11, weight: .medium).monospacedDigit())
-                            .foregroundStyle(.sceneSecondary)
+                            .foregroundStyle(supporting)
                     }
                 }
                 Text(area.subtitle)
                     .font(.system(size: 11))
-                    .foregroundStyle(.sceneSecondary)
+                    .foregroundStyle(supporting)
             }
             .lineLimit(1)
         }
         .padding(.horizontal, 10)
     }
+
+    /// Full white on the coloured selection pill, where secondary text would fall below 4.5:1.
+    private var supporting: SceneText { isSelected ? .scenePrimary : .sceneSecondary }
 
     private var compact: some View {
         GlyphTile(symbol: area.symbol, palette: area.palette, size: 26)
@@ -154,7 +157,7 @@ private struct SidebarRow: View {
     @ViewBuilder
     private var background: some View {
         if isSelected {
-            SelectionPill().matchedGeometryEffect(id: "selection", in: namespace)
+            SelectionPill(palette: area.palette).matchedGeometryEffect(id: "selection", in: namespace)
         } else if hover {
             RoundedRectangle(cornerRadius: 11, style: .continuous).fill(.white.opacity(0.07))
         }
@@ -168,9 +171,10 @@ private struct SidebarRow: View {
     }
 }
 
-/// The glass pill behind the selected row. Solid edges under Increase Contrast, an opaque fill under Reduce
-/// Transparency.
+/// The pill behind the selected row, in the area's colour. White text keeps 4.5:1 on it because `palette.bottom` is
+/// the contrast-tested end of the scene's accent. Increase Contrast draws a plain pill with solid edges instead.
 private struct SelectionPill: View {
+    let palette: TilePalette
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -178,10 +182,13 @@ private struct SelectionPill: View {
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         let increased = contrast == .increased
         shape
-            .fill(.white.opacity(increased ? 0.2 : reduceTransparency ? 0.14 : 0.16))
-            .overlay(shape.strokeBorder(.white.opacity(increased ? 1 : reduceTransparency ? 0.2 : 0.18),
-                                        lineWidth: increased ? 1.5 : 1))
-            .shadow(color: .black.opacity(increased || reduceTransparency ? 0 : 0.18), radius: 7, y: 4)
+            .fill(increased ? AnyShapeStyle(.white.opacity(0.2)) : AnyShapeStyle(fill))
+            .overlay(shape.strokeBorder(.white.opacity(increased ? 1 : 0.22), lineWidth: increased ? 1.5 : 1))
+            .shadow(color: palette.bottom.opacity(increased || reduceTransparency ? 0 : 0.45), radius: 8, y: 3)
+    }
+
+    private var fill: LinearGradient {
+        LinearGradient(colors: [palette.bottom, palette.bottom.blended(with: .black, fraction: 0.28)], startPoint: .leading, endPoint: .trailing)
     }
 }
 
