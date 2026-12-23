@@ -15,7 +15,7 @@ Clear junk, uninstall apps completely, see what fills your disk, find duplicates
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
 ![Apple silicon and Intel](https://img.shields.io/badge/Apple_silicon_%2B_Intel-universal-black)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/SoftEntra/mac-housekeeper?style=flat&color=f5b301)](https://github.com/SoftEntra/mac-housekeeper/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/SoftEntra/mac-housekeeper?style=flat&color=f5b301)](https://github.com/SoftEntra/mac-housekeeper)
 
 [Features](#what-it-does) · [Comparison](#how-it-compares) · [Install](#install) · [Safety](#safe-by-design) · [FAQ](#faq) · [Website](https://www.softentra.com/apps/mac-housekeeper)
 
