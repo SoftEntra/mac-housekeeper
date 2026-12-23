@@ -21,10 +21,11 @@ struct CheckupHome: View {
                     if !isShort { top(headlineWidth: 420, artworkWidth: 408) }
                     top(headlineWidth: 366, artworkWidth: 270)
                 }
-                if !state.hasFullDiskAccess { AccessNotice() }
+                if !state.hasFullDiskAccess { AccessNotice().entrance(1) }
                 HStack(spacing: 24) {
-                    FeatureCards()
+                    FeatureCards().entrance(1)
                     HeroActionButton(title: "Scan Now", size: Metrics.scanButton, symbol: "magnifyingglass", isProminent: true, action: scan)
+                        .entrance(2)
                 }
             }
             .frame(maxWidth: 1000)
@@ -36,12 +37,13 @@ struct CheckupHome: View {
                     .font(.callout).foregroundStyle(.sceneSecondary)
             }
             .padding(.horizontal, 28).padding(.bottom, 18)
+            .entrance(3)
         }
     }
 
     private func top(headlineWidth: CGFloat, artworkWidth: CGFloat) -> some View {
         HStack(spacing: 0) {
-            headline.frame(width: headlineWidth, alignment: .leading)
+            headline.frame(width: headlineWidth, alignment: .leading).entrance(0)
             Spacer(minLength: 16)
             LaptopScene(orbiting: CheckupLane.allCases.map(\.area))
                 .frame(width: artworkWidth, height: artworkWidth * LaptopScene.orbitAspect)

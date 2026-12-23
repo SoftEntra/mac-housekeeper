@@ -4,7 +4,10 @@ import CleanerKit
 /// The glass strip at the bottom of the Checkup home screen: free space, the last checkup and what it found.
 struct CheckupStatusBar: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var totalFreed: Int64 = 0
+    /// The storage bar fills from empty when the screen appears.
+    @State private var isFilled = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -19,6 +22,7 @@ struct CheckupStatusBar: View {
         .padding(.vertical, 14)
         .fixedSize(horizontal: false, vertical: true)
         .glassPanel()
+        .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.35)) { isFilled = true } }
         .task { totalFreed = HistoryStore.totalFreed() }
     }
 
@@ -32,7 +36,7 @@ struct CheckupStatusBar: View {
         let used = Double(disk.used) / Double(max(disk.total, 1))
         return StatusCell(symbol: "internaldrive.fill", tint: .white, title: "Disk space",
                           value: "\(ByteFormat.string(disk.available)) free", detail: "of \(ByteFormat.string(disk.total))") {
-            CapacityBar(fraction: used, tint: used > 0.9 ? Color.danger : .white, height: 5)
+            CapacityBar(fraction: isFilled || reduceMotion ? used : 0, tint: used > 0.9 ? Color.danger : .white, height: 5)
         }
         .help(disk.name)
     }

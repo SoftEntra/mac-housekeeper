@@ -40,6 +40,27 @@ extension View {
     func phaseTransition(_ phase: ScanPhase) -> some View { modifier(PhaseTransition(key: phase.kind)) }
 }
 
+extension View {
+    /// Fades and slides the view up when its screen appears. Views with a higher `order` follow a moment later.
+    func entrance(_ order: Int) -> some View { modifier(Entrance(order: order)) }
+}
+
+private struct Entrance: ViewModifier {
+    let order: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isShown = false
+
+    func body(content: Content) -> some View {
+        let settled = isShown || reduceMotion
+        content
+            .opacity(settled ? 1 : 0)
+            .offset(y: settled ? 0 : 14)
+            .onAppear {
+                withAnimation(Motion.appear.delay(Double(order) * 0.07)) { isShown = true }
+            }
+    }
+}
+
 private struct PhaseTransition: ViewModifier {
     let key: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
