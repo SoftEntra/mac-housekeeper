@@ -109,7 +109,7 @@ private struct SidebarLayout {
         let share = ((available - gaps * 2) / CGFloat(rows)).rounded(.down)
         rowHeight = min(max(share, range.lowerBound), range.upperBound)
         spacing = min(max(((available - rowHeight * CGFloat(rows)) / gaps).rounded(.down), 2), collapsed ? 18 : 10)
-        tile = collapsed ? min((rowHeight * 0.68).rounded(), 34) : min((rowHeight * 0.6).rounded(), 40)
+        tile = collapsed ? min((rowHeight * 0.68).rounded(), 34) : min((rowHeight * 0.6).rounded(), 38)
         isRoomy = rowHeight >= 55
     }
 }
@@ -169,7 +169,7 @@ private struct SidebarRow: View {
 
     private var full: some View {
         HStack(spacing: 10) {
-            GlyphTile(symbol: area.symbol, palette: area.palette, size: layout.tile)
+            AreaTile(area: area, size: layout.tile, isSelected: isSelected, isHovered: hover)
             // The badge sits on the title line so the subtitle keeps the row's full width.
             VStack(alignment: .leading, spacing: layout.isRoomy ? 2 : 1) {
                 HStack(spacing: 0) {
@@ -194,7 +194,7 @@ private struct SidebarRow: View {
     private var supporting: SceneText { isSelected ? .scenePrimary : .sceneSecondary }
 
     private var compact: some View {
-        GlyphTile(symbol: area.symbol, palette: area.palette, size: layout.tile)
+        AreaTile(area: area, size: layout.tile, isSelected: isSelected, isHovered: hover)
             .frame(width: 40)
             .overlay(alignment: .topTrailing) {
                 if badge?.needsAttention == true || badge?.text != nil {
@@ -218,6 +218,46 @@ private struct SidebarRow: View {
         if let detail = badge?.detail ?? badge?.text { parts.append(detail) }
         if badge?.needsAttention == true { parts.append("Needs attention") }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// The area's icon tile. It glows in the area's colour, and turns white with a coloured glyph on the selected row, where
+/// a coloured tile would disappear into the pill.
+private struct AreaTile: View {
+    let area: Area
+    let size: CGFloat
+    let isSelected: Bool
+    let isHovered: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            if isSelected { selected } else { GlyphTile(symbol: area.symbol, palette: area.palette, size: size) }
+        }
+        .shadow(color: glow, radius: isHovered ? 9 : 6, y: 3)
+        .scaleEffect(isHovered && !isSelected && !reduceMotion ? 1.06 : 1)
+    }
+
+    private var glow: Color {
+        if reduceTransparency { return .clear }
+        return isSelected ? .black.opacity(0.25) : area.palette.bottom.opacity(isHovered ? 0.8 : 0.5)
+    }
+
+    private var selected: some View {
+        RoundedRectangle(cornerRadius: size * 0.235, style: .continuous)
+            .fill(LinearGradient(colors: [.white, area.palette.top.blended(with: .white, fraction: 0.82)], startPoint: .top, endPoint: .bottom))
+            .overlay {
+                Image(systemName: area.symbol)
+                    .resizable()
+                    .scaledToFit()
+                    .fontWeight(size < 30 ? .bold : .semibold)
+                    .foregroundStyle(area.palette.bottom)
+                    .frame(width: size * 0.62, height: size * 0.62)
+            }
+            .frame(width: size, height: size)
+            .compositingGroup()
+            .accessibilityHidden(true)
     }
 }
 
