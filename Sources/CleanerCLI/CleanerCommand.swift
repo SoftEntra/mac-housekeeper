@@ -7,7 +7,7 @@ struct CleanerCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "cleaner",
         abstract: "Free, open-source Mac cleaner. Scans are read-only; cleaning moves items to the Trash.",
-        version: "0.5.0",
+        version: "0.6.0",
         subcommands: [Junk.self, Uninstall.self, Apps.self, DiskUsage.self, Large.self, Dupes.self, Care.self, Privacy.self,
                       LoginItems.self, Maintenance.self, Updates.self, Security.self, Cloud.self, Extensions.self,
                       Monitor.self, Undo.self, Rules.self]

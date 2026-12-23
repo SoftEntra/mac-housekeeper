@@ -124,7 +124,7 @@ An interactive map of any disk or folder. In [our benchmarks](docs/BENCHMARKS.md
 
 Requires macOS 14 Sonoma or newer, on Apple silicon or Intel.
 
-> **Status:** version 0.5.0 is an early release. All planned features are in, and testing for v1.0 is under way, so expect some rough edges.
+> **Status:** version 0.6.0 is an early release. All planned features are in, and testing for v1.0 is under way, so expect some rough edges.
 
 ## FAQ
 
