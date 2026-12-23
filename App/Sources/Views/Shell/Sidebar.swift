@@ -356,16 +356,16 @@ private struct SidebarStatusCard: View {
                 .accessibilityValue("\(ByteFormat.string(disk.available)) free of \(ByteFormat.string(disk.total))")
             }
             if state.hasFullDiskAccess {
-                StatusLine(title: "Full Disk Access", value: "On", tone: .good)
+                StatusLine(symbol: "lock.shield.fill", title: "Full Disk Access", value: "On", tone: .good)
             } else {
                 Button { Permissions.open(.fullDiskAccess) } label: {
-                    StatusLine(title: "Full Disk Access", value: "Off", tone: .warning, disclosure: true)
+                    StatusLine(symbol: "lock.trianglebadge.exclamationmark.fill", title: "Full Disk Access", value: "Off", tone: .warning, disclosure: true)
                 }
                 .buttonStyle(.plain)
                 .help("Some files can't be scanned without Full Disk Access. Opens System Settings.")
                 .accessibilityHint("Opens System Settings")
             }
-            StatusLine(title: "Helper", value: helperValue.text, tone: helperValue.tone)
+            StatusLine(symbol: "wrench.and.screwdriver.fill", title: "Helper", value: helperValue.text, tone: helperValue.tone)
                 .help(state.helperStatus.title)
         }
         .padding(12)
@@ -396,6 +396,7 @@ private struct SidebarStatusCard: View {
 private struct StatusLine: View {
     enum Tone { case good, warning, neutral }
 
+    let symbol: String
     let title: String
     let value: String
     let tone: Tone
@@ -403,6 +404,12 @@ private struct StatusLine: View {
 
     var body: some View {
         HStack(spacing: 4) {
+            Image(systemName: symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(color)
+                .frame(width: 16)
+                .padding(.trailing, 2)
+                .accessibilityHidden(true)
             Text(title).foregroundStyle(.sceneSecondary)
             Spacer(minLength: 6)
             Text(value).fontWeight(.semibold).foregroundStyle(color)
@@ -411,6 +418,7 @@ private struct StatusLine: View {
             }
         }
         .font(.system(size: 11))
+        .frame(height: 16)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
