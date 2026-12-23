@@ -66,7 +66,7 @@ struct CheckupHome: View {
     }
 }
 
-/// What a checkup covers, as a grid of two by two cards.
+/// What a checkup covers, as a grid of two by two cards. Each shows what the last checkup found there and opens the area.
 private struct FeatureCards: View {
     var body: some View {
         Grid(horizontalSpacing: 12, verticalSpacing: 12) {
@@ -85,21 +85,70 @@ private struct FeatureCards: View {
 private struct FeatureCard: View {
     let area: Area
     let title: String
+    /// Shown until a checkup finds something.
     let detail: String
+    @Environment(AppState.self) private var state
+
+    private var finding: String? { state.badges[area]?.detail }
 
     var body: some View {
-        HStack(spacing: 12) {
-            GlyphTile(symbol: area.symbol, palette: area.palette, size: 38)
-                .shadow(color: area.palette.bottom.opacity(0.5), radius: 8, y: 3)
+        Button { state.select(area) } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.85)
-                Text(detail).font(.callout).foregroundStyle(.sceneSecondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(finding ?? detail).font(.callout)
+                    .foregroundStyle(finding == nil ? .sceneSecondary : .scenePrimary)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 14).padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 84, alignment: .leading)
-        .glassPanel(radius: 16)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(FeatureCardStyle(area: area))
+        .accessibilityHint("Opens \(area.title)")
+    }
+}
+
+/// A quiet, borderless card. On hover it lifts, takes on a little of the area's colour and shows a chevron.
+private struct FeatureCardStyle: ButtonStyle {
+    let area: Area
+
+    func makeBody(configuration: Configuration) -> some View {
+        CardBody(area: area, configuration: configuration)
+    }
+
+    private struct CardBody: View {
+        let area: Area
+        let configuration: ButtonStyleConfiguration
+        @State private var hover = false
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.colorSchemeContrast) private var contrast
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+            HStack(spacing: 12) {
+                GlyphTile(symbol: area.symbol, palette: area.palette, size: 38)
+                    .shadow(color: area.palette.bottom.opacity(hover ? 0.9 : 0.4), radius: hover ? 11 : 7, y: 3)
+                    .scaleEffect(hover && !reduceMotion ? 1.08 : 1)
+                configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold)).foregroundStyle(.sceneSecondary)
+                    .opacity(hover ? 1 : 0)
+                    .offset(x: hover || reduceMotion ? 0 : -6)
+                    .accessibilityHidden(true)
+            }
+            .padding(.leading, 14).padding(.trailing, 12).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 84, alignment: .leading)
+            .background {
+                shape.fill(.white.opacity(configuration.isPressed ? 0.13 : hover ? 0.1 : 0.06))
+                shape.fill(LinearGradient(colors: [area.palette.bottom.opacity(hover ? 0.4 : 0), area.palette.bottom.opacity(0)],
+                                          startPoint: .leading, endPoint: .trailing))
+            }
+            .overlay {
+                shape.strokeBorder(.white.opacity(contrast == .increased ? 0.75 : hover ? 0.2 : 0), lineWidth: contrast == .increased ? 1.5 : 1)
+            }
+            .contentShape(shape)
+            .scaleEffect(reduceMotion ? 1 : configuration.isPressed ? 0.985 : hover ? 1.015 : 1)
+            .onHover { hover = $0 }
+            .animation(reduceMotion ? nil : Motion.snappy, value: hover)
+            .animation(reduceMotion ? nil : Motion.press, value: configuration.isPressed)
+        }
     }
 }
 

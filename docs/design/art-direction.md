@@ -91,7 +91,8 @@ hue appears as glow; it is never a bright full-bleed colour behind text.
 - **Scan screens:** text column on the left (at most 400 pt), illustration on the right (about 400 pt), and an action
   dock at the bottom centre. The dock holds the 104 pt round button, one caption line under it, and optional glass
   tiles at either end.
-- **Checkup before a scan:** headline and illustration side by side, then four cards saying what a scan covers with the
+- **Checkup before a scan:** headline and illustration side by side, then four borderless cards saying what a scan covers
+  (or what the last one found there; a click opens the area) with the
   144 pt scan button on their right (blue to violet, inside a bright ring), then one glass status bar: free space, last
   checkup and status. The illustration is a generic laptop drawn in code. Its lid opens once per launch, waves flow
   across the screen, and the five areas circle it in depth. During a scan the areas hold still and show their progress. The status says "All good" only when every check ran and found nothing.
