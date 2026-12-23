@@ -103,13 +103,14 @@ hue appears as glow; it is never a bright full-bleed colour behind text.
 ### Sidebar
 
 The current sidebar lists 17 modules under 6 faint group headings, scrolls at the default window size and keeps
-storage in a separate strip. The new one, a floating glass panel inset 8 pt from the window edge and 236 pt wide,
+storage in a separate strip. The new one, a floating glass panel inset 8 pt from the window edge and 248 pt wide,
 replaces it (mockup 7):
 
 - 7 areas, then History pinned to the bottom, then one status card (storage ring, Full Disk Access, helper). It fits
   without scrolling at 960×640.
-- Rows are 38 pt: a 24 pt tile in the area's gradient with a 15 pt white glyph, a 13 pt semibold label, and a
-  trailing badge (12 pt, secondary, tabular digits) with a figure from the last scan.
+- Rows share the panel's height, so there is no gap in the middle: 46 pt when space is short, up to 72 pt. Each has a
+  tile in the area's gradient (60% of the row, at most 40 pt), a semibold label (13–14 pt) over a one-line description
+  (11–12 pt), and a trailing badge with a figure from the last scan. A fading line sets History apart.
 - Selection is a pill in the area's accent colour (its darker end, so white text keeps 4.5:1) that slides between rows. Hover is white 7%. Keyboard
   focus is a 2 pt `#B4A6FF` ring. "Needs attention" is a rose dot that VoiceOver reads out.
 - Collapsed, it becomes a 76 pt rail of tiles with dot badges and tooltips (the mockup shows 60 pt; 76 pt keeps the

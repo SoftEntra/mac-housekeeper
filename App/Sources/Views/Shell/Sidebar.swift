@@ -4,6 +4,8 @@ import CleanerKit
 /// The main window's navigation: a floating glass panel listing the areas, History pinned below them and a status
 /// card at the bottom (mockup 7 in docs/design/mockups). Collapsed, it becomes a narrow rail of icon tiles.
 ///
+/// The rows share the panel's height (`SidebarLayout`), so a tall window gets larger rows instead of a gap.
+///
 /// ↑ and ↓ move between areas once the sidebar has keyboard focus (Tab, or a click on it), like a system sidebar.
 struct Sidebar: View {
     var collapsed: Bool
@@ -15,7 +17,7 @@ struct Sidebar: View {
     /// doesn't draw it.
     @State private var showsFocusRing = false
 
-    static let expandedWidth: CGFloat = 236
+    static let expandedWidth: CGFloat = 248
     /// Wide enough to hold the window's traffic lights, which sit over the top of the rail.
     static let collapsedWidth: CGFloat = 76
 
@@ -23,22 +25,10 @@ struct Sidebar: View {
     private var order: [Area] { Area.sidebarAreas + [.history] }
 
     var body: some View {
-        VStack(spacing: collapsed ? 6 : 2) {
-            ForEach(Area.sidebarAreas) { row($0) }
-            Spacer(minLength: 12)
-            row(.history)
-            if collapsed {
-                StorageRing(size: 30).padding(.top, 6).padding(.bottom, 2)
-            } else {
-                SidebarStatusCard().padding(.top, 8)
-            }
+        GeometryReader { geometry in
+            content(SidebarLayout(height: geometry.size.height, collapsed: collapsed, rows: order.count))
         }
-        // Room for the window's traffic lights, which sit over the top of the panel.
-        .padding(.top, 46)
-        .padding(.horizontal, collapsed ? 18 : 10)
-        .padding(.bottom, 10)
         .frame(width: collapsed ? Self.collapsedWidth : Self.expandedWidth)
-        .frame(maxHeight: .infinity)
         .glassPanel(radius: 18)
         .animation(reduceMotion ? nil : Motion.snappy, value: selected)
         .focusable()
@@ -58,8 +48,27 @@ struct Sidebar: View {
         .accessibilityLabel("Areas")
     }
 
-    private func row(_ area: Area) -> some View {
-        SidebarRow(area: area, badge: state.badges[area], isSelected: area == selected, collapsed: collapsed,
+    private func content(_ layout: SidebarLayout) -> some View {
+        VStack(spacing: 0) {
+            VStack(spacing: layout.spacing) {
+                ForEach(Area.sidebarAreas) { row($0, layout) }
+            }
+            Spacer(minLength: 0)
+            Hairline().frame(height: SidebarLayout.separator)
+            row(.history, layout)
+            Group {
+                if collapsed { StorageRing(size: 32) } else { SidebarStatusCard() }
+            }
+            .frame(height: layout.footer)
+            .padding(.top, SidebarLayout.footerGap)
+        }
+        .padding(.top, SidebarLayout.titleBand)
+        .padding(.horizontal, collapsed ? 18 : 10)
+        .padding(.bottom, SidebarLayout.bottom)
+    }
+
+    private func row(_ area: Area, _ layout: SidebarLayout) -> some View {
+        SidebarRow(area: area, badge: state.badges[area], isSelected: area == selected, collapsed: collapsed, layout: layout,
                    showsFocusRing: showsFocusRing && focused && area == selected, namespace: namespace) {
             showsFocusRing = false
             state.select(area)
@@ -73,6 +82,50 @@ struct Sidebar: View {
     }
 }
 
+// MARK: - Layout
+
+/// Divides the panel's height between the rows and the footer. Everything fits at the window's minimum height of
+/// 640 pt; extra height goes to the rows first, then to the space between them.
+private struct SidebarLayout {
+    /// Room for the window's traffic lights, which sit over the top of the panel.
+    static let titleBand: CGFloat = 46
+    static let bottom: CGFloat = 10
+    static let footerGap: CGFloat = 10
+    /// Height of the strip that holds the line above History.
+    static let separator: CGFloat = 13
+
+    let rowHeight: CGFloat
+    let spacing: CGFloat
+    let footer: CGFloat
+    let tile: CGFloat
+    /// Whether the rows have room for the larger text sizes.
+    let isRoomy: Bool
+
+    init(height: CGFloat, collapsed: Bool, rows: Int) {
+        let range: ClosedRange<CGFloat> = collapsed ? 38...56 : 46...72
+        let gaps = CGFloat(rows - 2)
+        footer = collapsed ? 32 : 118
+        let available = height - Self.titleBand - Self.bottom - Self.footerGap - Self.separator - footer
+        let share = ((available - gaps * 2) / CGFloat(rows)).rounded(.down)
+        rowHeight = min(max(share, range.lowerBound), range.upperBound)
+        spacing = min(max(((available - rowHeight * CGFloat(rows)) / gaps).rounded(.down), 2), collapsed ? 18 : 10)
+        tile = collapsed ? min((rowHeight * 0.68).rounded(), 34) : min((rowHeight * 0.6).rounded(), 40)
+        isRoomy = rowHeight >= 55
+    }
+}
+
+/// A line that fades out at both ends.
+private struct Hairline: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        LinearGradient(colors: [.white.opacity(0), .white.opacity(contrast == .increased ? 0.75 : 0.2), .white.opacity(0)],
+                       startPoint: .leading, endPoint: .trailing)
+            .frame(height: 1)
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Row
 
 private struct SidebarRow: View {
@@ -80,6 +133,7 @@ private struct SidebarRow: View {
     let badge: AreaBadge?
     let isSelected: Bool
     let collapsed: Bool
+    let layout: SidebarLayout
     let showsFocusRing: Bool
     let namespace: Namespace.ID
     let action: () -> Void
@@ -91,7 +145,7 @@ private struct SidebarRow: View {
             Group {
                 if collapsed { compact } else { full }
             }
-            .frame(height: collapsed ? 38 : 48)
+            .frame(height: layout.rowHeight)
             .background { background }
             .overlay {
                 if showsFocusRing {
@@ -115,12 +169,12 @@ private struct SidebarRow: View {
 
     private var full: some View {
         HStack(spacing: 10) {
-            GlyphTile(symbol: area.symbol, palette: area.palette, size: 28)
+            GlyphTile(symbol: area.symbol, palette: area.palette, size: layout.tile)
             // The badge sits on the title line so the subtitle keeps the row's full width.
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: layout.isRoomy ? 2 : 1) {
                 HStack(spacing: 6) {
                     Text(area.title)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: layout.isRoomy ? 14 : 13, weight: .semibold))
                         .foregroundStyle(.scenePrimary)
                         .layoutPriority(1)
                     Spacer(minLength: 4)
@@ -132,7 +186,7 @@ private struct SidebarRow: View {
                     }
                 }
                 Text(area.subtitle)
-                    .font(.system(size: 11))
+                    .font(.system(size: layout.isRoomy ? 12 : 11))
                     .foregroundStyle(supporting)
             }
             .lineLimit(1)
@@ -144,7 +198,7 @@ private struct SidebarRow: View {
     private var supporting: SceneText { isSelected ? .scenePrimary : .sceneSecondary }
 
     private var compact: some View {
-        GlyphTile(symbol: area.symbol, palette: area.palette, size: 26)
+        GlyphTile(symbol: area.symbol, palette: area.palette, size: layout.tile)
             .frame(width: 40)
             .overlay(alignment: .topTrailing) {
                 if badge?.needsAttention == true || badge?.text != nil {
