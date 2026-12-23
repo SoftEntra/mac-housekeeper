@@ -178,7 +178,7 @@ private struct SidebarRow: View {
                         .foregroundStyle(.scenePrimary)
                         .layoutPriority(1)
                     Spacer(minLength: 4)
-                    if badge?.needsAttention == true { AttentionDot() }
+                    if badge?.needsAttention == true { AttentionDot(onColour: isSelected) }
                     if let text = badge?.text {
                         Text(text)
                             .font(.system(size: 11, weight: .medium).monospacedDigit())
@@ -203,7 +203,7 @@ private struct SidebarRow: View {
             .overlay(alignment: .topTrailing) {
                 if badge?.needsAttention == true || badge?.text != nil {
                     // In the rail a figure becomes a dot; the tooltip and VoiceOver still give the figure.
-                    AttentionDot(muted: badge?.needsAttention != true).offset(x: -3, y: 4)
+                    AttentionDot(muted: badge?.needsAttention != true, onColour: badge?.needsAttention == true).offset(x: -3, y: 4)
                 }
             }
     }
@@ -249,6 +249,8 @@ private struct SelectionPill: View {
 /// The rose "needs attention" dot. `muted` is the plain white dot the collapsed rail uses for a figure.
 private struct AttentionDot: View {
     var muted = false
+    /// On the selection pill or a tile, which can be rose too, the dot gets a white edge.
+    var onColour = false
     @Environment(\.sceneStyle) private var scene
 
     var body: some View {
@@ -256,6 +258,7 @@ private struct AttentionDot: View {
             .fill(muted ? Color.white.opacity(0.85) : Color(hex: 0xFF7FA0))
             .frame(width: 8, height: 8)
             .overlay(Circle().strokeBorder((scene?.solidPanel ?? .black).opacity(muted ? 0.9 : 0), lineWidth: 1.5).padding(-1.5))
+            .overlay { if onColour { Circle().strokeBorder(.white, lineWidth: 1.5).padding(-1.5) } }
             .shadow(color: muted ? .clear : Color(hex: 0xFF5A8A), radius: 4)
             .accessibilityHidden(true)
     }
