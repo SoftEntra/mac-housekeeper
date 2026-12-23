@@ -41,9 +41,11 @@ jobs:
       - name: Validate rules (loader)
         run: .build/release/cleaner rules
       - name: Validate rules (JSON Schema)
+        # Homebrew's Python refuses to install packages outside a virtual environment.
         run: |
-          python3 -m pip install --quiet pyyaml jsonschema
-          python3 scripts/validate_rules.py
+          python3 -m venv "$RUNNER_TEMP/rules-venv"
+          "$RUNNER_TEMP/rules-venv/bin/pip" install --quiet pyyaml jsonschema
+          "$RUNNER_TEMP/rules-venv/bin/python" scripts/validate_rules.py
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build app
