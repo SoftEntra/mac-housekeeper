@@ -107,7 +107,7 @@ storage in a separate strip. The new one, a floating glass panel inset 8 pt from
 replaces it (mockup 7):
 
 - 7 areas, then History pinned to the bottom, then one status card (storage ring with the percentage used
-  inside, Full Disk Access, helper). It fits
+  inside, Full Disk Access, helper). When the window is tall enough, the card also shows CPU and memory live. It fits
   without scrolling at 960×640.
 - Rows share the panel's height, so there is no gap in the middle: 46 pt when space is short, up to 72 pt. Each has a
   tile in the area's gradient (60% of the row, at most 38 pt), a semibold label (13–14 pt) over a one-line description

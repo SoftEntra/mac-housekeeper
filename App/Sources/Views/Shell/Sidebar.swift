@@ -57,7 +57,7 @@ struct Sidebar: View {
             Hairline().frame(height: SidebarLayout.separator)
             row(.history, layout)
             Group {
-                if collapsed { StorageRing(size: 32) } else { SidebarStatusCard() }
+                if collapsed { StorageRing(size: 32) } else { SidebarStatusCard(showsLiveStats: layout.showsLiveStats) }
             }
             .frame(height: layout.footer)
             .padding(.top, SidebarLayout.footerGap)
@@ -93,6 +93,9 @@ private struct SidebarLayout {
     static let footerGap: CGFloat = 10
     /// Height of the strip that holds the line above History.
     static let separator: CGFloat = 13
+    static let liveStatsHeight: CGFloat = 38
+    /// Height CPU and memory add to the status card, with the space above them.
+    static let liveStats = liveStatsHeight + 10
 
     let rowHeight: CGFloat
     let spacing: CGFloat
@@ -100,12 +103,17 @@ private struct SidebarLayout {
     let tile: CGFloat
     /// Whether the rows have room for the larger text sizes.
     let isRoomy: Bool
+    /// Whether the status card also shows CPU and memory. They give way first when the window is short.
+    let showsLiveStats: Bool
 
     init(height: CGFloat, collapsed: Bool, rows: Int) {
         let range: ClosedRange<CGFloat> = collapsed ? 38...56 : 46...72
         let gaps = CGFloat(rows - 2)
-        footer = collapsed ? 32 : 120
-        let available = height - Self.titleBand - Self.bottom - Self.footerGap - Self.separator - footer
+        let base: CGFloat = collapsed ? 32 : 120
+        let free = height - Self.titleBand - Self.bottom - Self.footerGap - Self.separator - base
+        showsLiveStats = !collapsed && free - Self.liveStats - gaps * 2 >= 56 * CGFloat(rows)
+        footer = base + (showsLiveStats ? Self.liveStats : 0)
+        let available = free - (showsLiveStats ? Self.liveStats : 0)
         let share = ((available - gaps * 2) / CGFloat(rows)).rounded(.down)
         rowHeight = min(max(share, range.lowerBound), range.upperBound)
         spacing = min(max(((available - rowHeight * CGFloat(rows)) / gaps).rounded(.down), 2), collapsed ? 18 : 10)
@@ -333,8 +341,9 @@ private struct AttentionDot: View {
 
 // MARK: - Status card
 
-/// Startup disk, Full Disk Access and helper status, at the foot of the sidebar.
+/// Startup disk, live CPU and memory, Full Disk Access and helper status, at the foot of the sidebar.
 private struct SidebarStatusCard: View {
+    let showsLiveStats: Bool
     @Environment(AppState.self) private var state
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -355,6 +364,7 @@ private struct SidebarStatusCard: View {
                 .accessibilityLabel("Startup disk")
                 .accessibilityValue("\(ByteFormat.string(disk.available)) free of \(ByteFormat.string(disk.total))")
             }
+            if showsLiveStats { LiveStats() }
             if state.hasFullDiskAccess {
                 StatusLine(symbol: "lock.shield.fill", title: "Full Disk Access", value: "On", tone: .good)
             } else {
@@ -390,6 +400,68 @@ private struct SidebarStatusCard: View {
         case .notRegistered: ("Not installed", .neutral)
         case .notFound: ("Unavailable", .neutral)
         }
+    }
+}
+
+/// CPU and memory in use right now. A click opens the System Monitor.
+private struct LiveStats: View {
+    @Environment(AppState.self) private var state
+    @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Its own sampler: CPU load is measured since the previous sample, so sharing one with the System Monitor would
+    /// shorten both their intervals.
+    @State private var monitor = SystemMonitor()
+    @State private var snapshot: SystemSnapshot?
+    @State private var hover = false
+
+    var body: some View {
+        Button { state.selection = .monitor } label: {
+            HStack(spacing: 14) {
+                meter("CPU", snapshot?.cpuTotal, isHigh: (snapshot?.cpuTotal ?? 0) > 0.9)
+                meter("Memory", snapshot.map { Double($0.memoryUsed) / Double(max($0.memoryTotal, 1)) },
+                      isHigh: snapshot.map { $0.memoryPressure != .normal } ?? false)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: SidebarLayout.liveStatsHeight)
+            .background(.white.opacity(hover ? 0.12 : 0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .animation(reduceMotion ? nil : Motion.hover, value: hover)
+        .help("Open System Monitor")
+        .accessibilityHint("Opens System Monitor")
+        .task(id: appearsActive) { await watch() }
+    }
+
+    /// Samples every 3 seconds, and every 15 while the window is in the background.
+    private func watch() async {
+        // CPU load needs two samples, so the first one only sets the starting point.
+        _ = await monitor.sample(includeProcesses: false)
+        try? await Task.sleep(for: .milliseconds(500))
+        while !Task.isCancelled {
+            let sample = await monitor.sample(includeProcesses: false)
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.5)) { snapshot = sample }
+            try? await Task.sleep(for: .seconds(appearsActive ? 3 : 15))
+        }
+    }
+
+    private func meter(_ title: String, _ fraction: Double?, isHigh: Bool) -> some View {
+        let tint = isHigh ? Color.sceneNotice : .white
+        return VStack(spacing: 5) {
+            HStack(spacing: 4) {
+                Text(title).foregroundStyle(.sceneSecondary)
+                Spacer(minLength: 0)
+                Text(fraction.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "–")
+                    .fontWeight(.semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(tint)
+            }
+            .font(.system(size: 11))
+            .lineLimit(1)
+            CapacityBar(fraction: fraction ?? 0, tint: tint, height: 4)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
