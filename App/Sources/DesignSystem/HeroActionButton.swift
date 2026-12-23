@@ -31,6 +31,9 @@ struct HeroActionButton: View {
     var stop: (() -> Void)?
 
     @Environment(\.sceneStyle) private var scene
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Counts pointer entries, to bounce the symbol on each.
+    @State private var hovers = 0
 
     private var isRunning: Bool {
         switch phase { case .ready: false; case .running: true }
@@ -48,6 +51,7 @@ struct HeroActionButton: View {
         }
         .buttonStyle(HeroButtonStyle(size: size, style: scene ?? SceneStyle(.smartCare), isRunning: isRunning, progress: progress,
                                      isProminent: isProminent))
+        .onHover { if $0, !reduceMotion { hovers += 1 } }
         .keyboardShortcut(shortcut)
         .disabled(isRunning && stop == nil)
         .accessibilityLabel(isRunning ? stopTitle : title)
@@ -69,6 +73,7 @@ struct HeroActionButton: View {
             if let symbol, !isRunning {
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.2, weight: .semibold))
+                    .symbolEffect(.bounce, value: hovers)
                     .padding(.bottom, size * 0.035)
             }
             Text(isRunning ? stopTitle : title)
@@ -158,13 +163,13 @@ private struct HeroButtonBody: View {
             .opacity(showsGlow ? 1 : 0)
     }
 
-    /// The bright ring of the prominent look, with a dark gap between it and the disk.
+    /// The ring of the prominent look, with light travelling round it and a dark gap between it and the disk.
     private var halo: some View {
         ZStack {
             Circle().fill(.black.opacity(0.18))
-            Circle().strokeBorder(LinearGradient(colors: [Color(rgb: ScanButtonTokens.leading).blended(with: .white, fraction: 0.35),
-                                                          Color(rgb: ScanButtonTokens.trailing).blended(with: .white, fraction: 0.25)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2.5)
+            FlowingRing(colors: [Color(hex: 0x6FD3FF), Color(rgb: ScanButtonTokens.leading), Color(rgb: ScanButtonTokens.trailing).opacity(0.55),
+                                 Color(hex: 0xE08BFF), Color(rgb: ScanButtonTokens.trailing), Color(rgb: ScanButtonTokens.leading).opacity(0.55)],
+                        lineWidth: 3)
         }
         .frame(width: size * 1.16, height: size * 1.16)
         .shadow(color: style.glow.opacity(contrast == .increased ? 0 : 0.7), radius: size * 0.08)

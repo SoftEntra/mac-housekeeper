@@ -173,6 +173,61 @@ struct SpinnerRing: NSViewRepresentable {
     }
 }
 
+/// A ring whose colours travel round it, like light running along a glass edge.
+struct FlowingRing: NSViewRepresentable {
+    let colors: [Color]
+    let lineWidth: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appearsActive) private var appearsActive
+
+    func makeNSView(context: Context) -> RingView { RingView() }
+
+    func updateNSView(_ view: RingView, context: Context) {
+        view.update(colors: colors.map { NSColor($0).cgColor }, lineWidth: lineWidth, flows: !reduceMotion)
+        view.setPaused(!appearsActive)
+    }
+
+    final class RingView: AmbientLayerView {
+        private let gradient = CAGradientLayer()
+        private let ring = CAShapeLayer()
+
+        override func setUp() {
+            gradient.type = .conic
+            gradient.startPoint = CGPoint(x: 0.5, y: 0.5)
+            gradient.endPoint = CGPoint(x: 0.5, y: 1)
+            ring.fillColor = nil
+            ring.strokeColor = .white
+            root.addSublayer(gradient)
+            root.mask = ring
+        }
+
+        func update(colors: [CGColor], lineWidth: CGFloat, flows: Bool) {
+            // The first colour again at the end, so the circle has no seam.
+            gradient.colors = colors + colors.prefix(1)
+            ring.lineWidth = lineWidth
+            if !flows {
+                gradient.removeAnimation(forKey: "flow")
+            } else if gradient.animation(forKey: "flow") == nil {
+                let flow = CABasicAnimation(keyPath: "transform.rotation.z")
+                flow.fromValue = 0
+                flow.toValue = -2 * Double.pi
+                flow.duration = 7
+                flow.repeatCount = .infinity
+                flow.isRemovedOnCompletion = false
+                gradient.add(flow, forKey: "flow")
+            }
+            needsLayout = true
+        }
+
+        override func layoutLayers() {
+            gradient.bounds = root.bounds
+            gradient.position = CGPoint(x: root.bounds.midX, y: root.bounds.midY)
+            ring.frame = root.bounds
+            ring.path = CGPath(ellipseIn: root.bounds.insetBy(dx: ring.lineWidth / 2, dy: ring.lineWidth / 2), transform: nil)
+        }
+    }
+}
+
 /// Base class: a layer-hosting view that ignores the mouse and can pause its animations.
 class AmbientLayerView: NSView {
     let root = CALayer()
