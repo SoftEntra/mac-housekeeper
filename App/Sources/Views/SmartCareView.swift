@@ -80,34 +80,7 @@ struct SmartCareView: View {
     // MARK: Intro
 
     private var intro: some View {
-        SmartCareStage(orb: CheckupOrb()) {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Eyebrow("Checkup")
-                    Text("Give your Mac a checkup").font(.display).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("One scan looks for junk, security risks, startup slowdowns, app problems and clutter.")
-                        .font(.title3).foregroundStyle(.sceneSecondary).fixedSize(horizontal: false, vertical: true)
-                }
-                VStack(alignment: .leading, spacing: 14) {
-                    FeatureRow(area: .cleanup, title: "Clear safe junk", detail: "Caches, logs and leftovers that macOS rebuilds on its own")
-                    FeatureRow(area: .protection, title: "Spot security risks", detail: "Adware, unsigned background items and risky settings")
-                    FeatureRow(area: .performance, title: "Speed up startup", detail: "Login items and background apps you may not need")
-                }
-                if !state.hasFullDiskAccess { AccessNotice() }
-            }
-        } actions: {
-            VStack(spacing: 0) {
-                ActionDock(center: {
-                    HeroActionButton(title: "Scan") { model.scan() }
-                    Label("Nothing is removed until you choose", systemImage: "lock.shield")
-                        .font(.callout).foregroundStyle(.sceneSecondary)
-                })
-                CheckupStatusBar()
-                    .frame(maxWidth: 1000)
-                    .padding(.horizontal, 28).padding(.bottom, 24)
-            }
-        }
+        CheckupHome { model.scan() }
     }
 
     // MARK: Scanning
@@ -354,7 +327,7 @@ private struct SmartCareStage<Leading: View, Actions: View>: View {
 
 /// Scrolling content above a pinned action dock. Content that runs past the bottom fades out just above the dock
 /// rather than being cut off.
-private struct DockedScroll<Content: View, Dock: View>: View {
+struct DockedScroll<Content: View, Dock: View>: View {
     @ViewBuilder let content: Content
     @ViewBuilder let dock: Dock
 
@@ -373,7 +346,7 @@ private struct DockedScroll<Content: View, Dock: View>: View {
 }
 
 /// The bottom of the screen: the primary button in the middle, optional companions on either side.
-private struct ActionDock<Leading: View, Center: View, Trailing: View>: View {
+struct ActionDock<Leading: View, Center: View, Trailing: View>: View {
     @ViewBuilder var leading: Leading
     @ViewBuilder var center: Center
     @ViewBuilder var trailing: Trailing
@@ -397,49 +370,12 @@ extension ActionDock where Leading == EmptyView, Trailing == EmptyView {
 
 // MARK: - Pieces
 
-private struct Eyebrow: View {
+struct Eyebrow: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text).font(.eyebrow).textCase(.uppercase).tracking(1.4).foregroundStyle(.sceneSecondary)
-    }
-}
-
-private struct FeatureRow: View {
-    let area: Area
-    let title: String
-    let detail: String
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            GlyphTile(symbol: area.symbol, palette: area.palette, size: 34)
-                .shadow(color: area.palette.bottom.opacity(0.5), radius: 8, y: 3)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.callout).foregroundStyle(.sceneSecondary).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct AccessNotice: View {
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "exclamationmark.lock.fill").font(.title3).foregroundStyle(Color.warning)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Full Disk Access is off").font(.headline)
-                Text("Some places can't be checked without it.").font(.callout).foregroundStyle(.sceneSecondary)
-            }
-            Spacer(minLength: 8)
-            Button("Turn On") { Permissions.open(.fullDiskAccess) }.buttonStyle(.glassPill)
-                .accessibilityHint("Opens System Settings")
-        }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .glassPanel(radius: 14, tint: Color.warning)
-        .accessibilityElement(children: .contain)
     }
 }
 
