@@ -252,8 +252,20 @@ private struct SelectionPill: View {
         let increased = contrast == .increased
         shape
             .fill(increased ? AnyShapeStyle(.white.opacity(0.2)) : AnyShapeStyle(fill))
-            .overlay(shape.strokeBorder(.white.opacity(increased ? 1 : 0.22), lineWidth: increased ? 1.5 : 1))
-            .shadow(color: palette.bottom.opacity(increased || reduceTransparency ? 0 : 0.45), radius: 8, y: 3)
+            // Light from the icon's corner. It fades out before the text, which needs the plain colour for contrast.
+            .overlay(alignment: .leading) {
+                if !increased {
+                    RadialGradient(colors: [palette.top.opacity(0.9), palette.top.opacity(0)], center: .topLeading, startRadius: 0, endRadius: 56)
+                        .clipShape(shape)
+                }
+            }
+            .overlay(shape.strokeBorder(edge(increased), lineWidth: increased ? 1.5 : 1))
+            .shadow(color: palette.bottom.opacity(increased || reduceTransparency ? 0 : 0.6), radius: 12, y: 4)
+    }
+
+    /// Lit from above, like the glass panels.
+    private func edge(_ increased: Bool) -> LinearGradient {
+        LinearGradient(colors: increased ? [.white, .white] : [.white.opacity(0.5), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom)
     }
 
     private var fill: LinearGradient {
