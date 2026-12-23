@@ -1,37 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <title>Mac Housekeeper</title>
+<!-- App icon master: 64 px and larger. Smaller sizes use mac-housekeeper-small.svg. -->
 <defs>
- <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#20C9F4"/><stop offset=".45" stop-color="#0879E8"/><stop offset="1" stop-color="#6740D9"/></linearGradient>
- <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#FFFFFF" stop-opacity=".65"/><stop offset="1" stop-color="#20177A" stop-opacity=".35"/></linearGradient>
- <linearGradient id="interior" x2="1" y2="1"><stop stop-color="#0758BC"/><stop offset="1" stop-color="#30209A"/></linearGradient>
- <linearGradient id="porcelain" x2=".25" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".65" stop-color="#F1F6FF"/><stop offset="1" stop-color="#BFD8FF"/></linearGradient>
- <linearGradient id="collar" x2=".4" y2="1"><stop stop-color="#C8B8FF"/><stop offset="1" stop-color="#7951E9"/></linearGradient>
- <linearGradient id="wave" x2="1" y2=".2"><stop stop-color="#18C6F4"/><stop offset="1" stop-color="#6660ED"/></linearGradient>
- <radialGradient id="glow" cx=".16" cy=".04" r=".85"><stop stop-color="#A5F8FF" stop-opacity=".5"/><stop offset="1" stop-color="#A5F8FF" stop-opacity="0"/></radialGradient>
- <clipPath id="clip"><rect x="64" y="64" width="896" height="896" rx="205"/></clipPath>
- <path id="star" d="M0 -43 Q9 -9 43 0 Q9 9 0 43 Q-9 9 -43 0 Q-9 -9 0 -43Z"/>
+ <linearGradient id="tile" x1=".08" y1="0" x2=".92" y2="1"><stop stop-color="#20C9F4"/><stop offset=".45" stop-color="#0879E8"/><stop offset="1" stop-color="#6740D9"/></linearGradient>
+ <radialGradient id="key" cx=".2" cy=".05" r=".8"><stop stop-color="#B8FAFF" stop-opacity=".5"/><stop offset="1" stop-color="#B8FAFF" stop-opacity="0"/></radialGradient>
+ <linearGradient id="rim" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#FFFFFF" stop-opacity=".75"/><stop offset=".4" stop-color="#FFFFFF" stop-opacity=".08"/><stop offset=".7" stop-color="#FFFFFF" stop-opacity=".04"/><stop offset="1" stop-color="#C9B8FF" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="porcelain" gradientUnits="userSpaceOnUse" x1="400" y1="240" x2="600" y2="780"><stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F1F6FF"/><stop offset="1" stop-color="#C6DBFF"/></linearGradient>
+ <linearGradient id="inside" gradientUnits="userSpaceOnUse" x1="380" y1="380" x2="720" y2="740"><stop stop-color="#0A6FE0"/><stop offset="1" stop-color="#5A38D6"/></linearGradient>
+ <filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#0B1F78" flood-opacity=".38"/></filter>
+ <filter id="ground" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000000" flood-opacity=".28"/></filter>
+ <path id="squircle" d="M383.4 100.0 L640.6 100.0 C722.2 100.0 763.0 100.0 806.9 113.9 C854.9 131.3 892.7 169.1 910.1 217.1 C924.0 261.0 924.0 301.8 924.0 383.4 L924.0 640.6 C924.0 722.2 924.0 763.0 910.1 806.9 C892.7 854.9 854.9 892.7 806.9 910.1 C763.0 924.0 722.2 924.0 640.6 924.0 L383.4 924.0 C301.8 924.0 261.0 924.0 217.1 910.1 C169.1 892.7 131.3 854.9 113.9 806.9 C100.0 763.0 100.0 722.2 100.0 640.6 L100.0 383.4 C100.0 301.8 100.0 261.0 113.9 217.1 C131.3 169.1 169.1 131.3 217.1 113.9 C261.0 100.0 301.8 100.0 383.4 100.0Z"/>
+ <clipPath id="clip"><use href="#squircle"/></clipPath>
 </defs>
-<rect x="64" y="72" width="896" height="896" rx="205" fill="#192C78" opacity=".16"/>
-<rect x="64" y="64" width="896" height="896" rx="205" fill="url(#tile)"/>
+<use href="#squircle" fill="url(#tile)" filter="url(#ground)"/>
 <g clip-path="url(#clip)">
-<rect x="64" y="64" width="896" height="896" fill="url(#glow)"/>
-<rect x="68" y="68" width="888" height="888" rx="201" fill="none" stroke="url(#rim)" stroke-width="5"/>
-<!-- House, with a restrained dimensional offset -->
-<g transform="translate(0 13)" opacity=".24" fill="none" stroke="#102A86" stroke-linejoin="round" stroke-linecap="round"><path d="M247 449 L512 229 777 449 V688 Q777 797 668 797 H356 Q247 797 247 688Z" stroke-width="56"/><path d="M195 459 480 222 Q512 195 544 222 L829 459" stroke-width="70"/></g>
-<path d="M247 449 L512 229 777 449 V688 Q777 797 668 797 H356 Q247 797 247 688Z" fill="url(#interior)" stroke="url(#porcelain)" stroke-width="54" stroke-linejoin="round"/>
-<rect x="676" y="240" width="90" height="150" rx="24" fill="url(#porcelain)"/>
-<path d="M195 459 480 222 Q512 195 544 222 L829 459" fill="none" stroke="url(#porcelain)" stroke-width="68" stroke-linecap="round" stroke-linejoin="round"/>
-<!-- Cleaning sparkles -->
-<g fill="#F7FCFF"><use href="#star" transform="translate(440 404)"/><use href="#star" transform="translate(355 494) scale(.69)"/></g>
-<!-- Broom silhouette: thick handle, broad curved bristles -->
-<g transform="rotate(25 574 580)">
-<rect x="554" y="362" width="54" height="184" rx="27" fill="url(#porcelain)"/>
-<path d="M497 554 H665 Q669 625 703 691 Q710 706 694 714 Q579 753 453 713 Q438 707 447 692 Q490 622 497 554Z" fill="url(#porcelain)"/>
-<path d="M543 588 Q535 662 508 727 M603 588 Q607 666 591 734 M647 588 Q664 659 671 721" fill="none" stroke="#83A9E1" stroke-width="11" stroke-linecap="round"/>
-<rect x="481" y="514" width="200" height="78" rx="29" fill="#5131B6" transform="translate(0 8)"/>
-<rect x="481" y="514" width="200" height="78" rx="29" fill="url(#collar)"/>
-<path d="M506 527 H655" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="5" stroke-linecap="round"/>
+ <use href="#squircle" fill="url(#key)"/>
+ <!-- House: one porcelain shape -->
+ <g fill="url(#porcelain)" filter="url(#lift)">
+  <path d="M254 486L512 272 770 486Z" stroke="url(#porcelain)" stroke-width="72" stroke-linejoin="round"/>
+  <path d="M280 486H744V682Q744 772 654 772H370Q280 772 280 682Z"/>
+ </g>
+ <!-- The brand sparkle, as an opening into the light -->
+ <path d="M512.0 362.0C529.4 466.3 565.7 502.6 670.0 520.0C565.7 537.4 529.4 573.7 512.0 678.0C494.6 573.7 458.3 537.4 354.0 520.0C458.3 502.6 494.6 466.3 512.0 362.0ZM661.0 631.0C665.7 659.4 675.6 669.3 704.0 674.0C675.6 678.7 665.7 688.6 661.0 717.0C656.3 688.6 646.4 678.7 618.0 674.0C646.4 669.3 656.3 659.4 661.0 631.0Z" fill="url(#inside)"/>
+ <use href="#squircle" fill="none" stroke="url(#rim)" stroke-width="8"/>
 </g>
-<path d="M64 846 Q231 905 438 831 T792 790 Q888 788 960 742 V960 H64Z" fill="url(#wave)"/>
-<path d="M64 846 Q231 905 438 831 T792 790 Q888 788 960 742" fill="none" stroke="#A5EFFF" stroke-opacity=".28" stroke-width="4"/>
-</g></svg>
+</svg>

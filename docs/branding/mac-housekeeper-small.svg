@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>Mac Housekeeper</title>
+<!-- App icon at 16 and 32 px: pixel-aligned tile, one larger sparkle, no shadows. -->
+<defs>
+ <linearGradient id="tile" x1=".08" y1="0" x2=".92" y2="1"><stop stop-color="#20C9F4"/><stop offset=".45" stop-color="#0879E8"/><stop offset="1" stop-color="#6740D9"/></linearGradient>
+ <radialGradient id="key" cx=".2" cy=".05" r=".8"><stop stop-color="#B8FAFF" stop-opacity=".5"/><stop offset="1" stop-color="#B8FAFF" stop-opacity="0"/></radialGradient>
+ <linearGradient id="rim" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#FFFFFF" stop-opacity=".75"/><stop offset=".4" stop-color="#FFFFFF" stop-opacity=".08"/><stop offset=".7" stop-color="#FFFFFF" stop-opacity=".04"/><stop offset="1" stop-color="#C9B8FF" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="porcelain" gradientUnits="userSpaceOnUse" x1="400" y1="240" x2="600" y2="780"><stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F1F6FF"/><stop offset="1" stop-color="#DCE8FF"/></linearGradient>
+ <linearGradient id="inside" gradientUnits="userSpaceOnUse" x1="380" y1="380" x2="720" y2="740"><stop stop-color="#0A6FE0"/><stop offset="1" stop-color="#5A38D6"/></linearGradient>
+ <path id="squircle" d="M372.2 64.0 L651.8 64.0 C740.6 64.0 784.9 64.0 832.7 79.1 C884.8 98.1 925.9 139.2 944.9 191.3 C960.0 239.1 960.0 283.4 960.0 372.2 L960.0 651.8 C960.0 740.6 960.0 784.9 944.9 832.7 C925.9 884.8 884.8 925.9 832.7 944.9 C784.9 960.0 740.6 960.0 651.8 960.0 L372.2 960.0 C283.4 960.0 239.1 960.0 191.3 944.9 C139.2 925.9 98.1 884.8 79.1 832.7 C64.0 784.9 64.0 740.6 64.0 651.8 L64.0 372.2 C64.0 283.4 64.0 239.1 79.1 191.3 C98.1 139.2 139.2 98.1 191.3 79.1 C239.1 64.0 283.4 64.0 372.2 64.0Z"/>
+ <clipPath id="clip"><use href="#squircle"/></clipPath>
+</defs>
+<use href="#squircle" fill="url(#tile)"/>
+<g clip-path="url(#clip)">
+ <use href="#squircle" fill="url(#key)"/>
+ <!-- House: one porcelain shape -->
+ <g fill="url(#porcelain)">
+  <path d="M224 480L512 250 800 480Z" stroke="url(#porcelain)" stroke-width="80" stroke-linejoin="round"/>
+  <path d="M256 480H768V702Q768 792 678 792H346Q256 792 256 702Z"/>
+ </g>
+ <!-- The brand sparkle, as an opening into the light -->
+ <path d="M512.0 354.0C559.0 467.7 594.3 503.0 708.0 550.0C594.3 597.0 559.0 632.3 512.0 746.0C465.0 632.3 429.7 597.0 316.0 550.0C429.7 503.0 465.0 467.7 512.0 354.0Z" fill="url(#inside)"/>
+ <use href="#squircle" fill="none" stroke="url(#rim)" stroke-width="8"/>
+</g>
+</svg>
