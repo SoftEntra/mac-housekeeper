@@ -17,7 +17,7 @@ struct Sidebar: View {
     /// doesn't draw it.
     @State private var showsFocusRing = false
 
-    static let expandedWidth: CGFloat = 248
+    static let expandedWidth: CGFloat = 252
     /// Wide enough to hold the window's traffic lights, which sit over the top of the rail.
     static let collapsedWidth: CGFloat = 76
 
@@ -172,18 +172,14 @@ private struct SidebarRow: View {
             GlyphTile(symbol: area.symbol, palette: area.palette, size: layout.tile)
             // The badge sits on the title line so the subtitle keeps the row's full width.
             VStack(alignment: .leading, spacing: layout.isRoomy ? 2 : 1) {
-                HStack(spacing: 6) {
+                HStack(spacing: 0) {
                     Text(area.title)
                         .font(.system(size: layout.isRoomy ? 14 : 13, weight: .semibold))
                         .foregroundStyle(.scenePrimary)
                         .layoutPriority(1)
                     Spacer(minLength: 4)
                     if badge?.needsAttention == true { AttentionDot(onColour: isSelected) }
-                    if let text = badge?.text {
-                        Text(text)
-                            .font(.system(size: 11, weight: .medium).monospacedDigit())
-                            .foregroundStyle(supporting)
-                    }
+                    if let text = badge?.text { BadgeChip(text: text, isSelected: isSelected) }
                 }
                 Text(area.subtitle)
                     .font(.system(size: layout.isRoomy ? 12 : 11))
@@ -222,6 +218,25 @@ private struct SidebarRow: View {
         if let detail = badge?.detail ?? badge?.text { parts.append(detail) }
         if badge?.needsAttention == true { parts.append("Needs attention") }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// A figure from the last checkup, in a small capsule. It darkens the selection pill instead of lightening it, so its
+/// white text keeps 4.5:1.
+private struct BadgeChip: View {
+    let text: String
+    let isSelected: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+            .foregroundStyle(.scenePrimary)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 6)
+            .frame(height: 18)
+            .background(isSelected ? Color.black.opacity(0.24) : .white.opacity(0.12), in: Capsule())
+            .overlay { if contrast == .increased { Capsule().strokeBorder(.white.opacity(0.75)) } }
     }
 }
 
