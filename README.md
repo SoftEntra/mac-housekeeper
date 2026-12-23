@@ -1,15 +1,35 @@
+<div align="center">
+
+<img src="website/assets/icon-512.png" width="128" alt="Mac Housekeeper icon">
+
 # Mac Housekeeper
 
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
+**A cleaner Mac. Nothing lost.**
 
 A free, open-source, privacy-first maintenance app for macOS. It cleans junk, fully uninstalls apps, visualizes disk usage, finds duplicates and similar photos, manages login items and keeps your Mac healthy. It has **no telemetry and no subscription, and nothing is deleted without your review**.
 
-> **Status:** all planned features (v0.1–v0.4) are implemented. Testing and hardening for v1.0 come next. Expect rough edges.
+[![Download for Mac](https://img.shields.io/badge/Download_for_Mac-7b5cff?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/SoftEntra/mac-housekeeper/releases/latest)
 
-**Download:** https://www.softentra.com/apps/mac-housekeeper (version 0.5.0, macOS 14+, not notarized yet)
+[![Latest release](https://img.shields.io/github/v/release/SoftEntra/mac-housekeeper?color=7b5cff)](https://github.com/SoftEntra/mac-housekeeper/releases/latest)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/SoftEntra/mac-housekeeper?style=flat&color=f5b301)](https://github.com/SoftEntra/mac-housekeeper/stargazers)
+
+[Website](https://www.softentra.com/apps/mac-housekeeper) · [All releases](https://github.com/SoftEntra/mac-housekeeper/releases) · [Report a problem](https://github.com/SoftEntra/mac-housekeeper/issues/new/choose)
 
 ![Mac Housekeeper: the Checkup screen](website/screenshots/smartCare.jpg)
+
+</div>
+
+> **Status:** all planned features (v0.1–v0.4) are implemented. Testing and hardening for v1.0 come next. Expect rough edges.
+
+## Install
+
+1. Download the DMG from the [latest release](https://github.com/SoftEntra/mac-housekeeper/releases/latest) and open it.
+2. Drag **Mac Housekeeper** onto **Applications**.
+3. Open the app. It isn't notarized by Apple yet, so macOS blocks it the first time: go to **System Settings › Privacy & Security › Open Anyway**.
+
+## Screenshots
 
 | | | |
 |---|---|---|
