@@ -9,7 +9,7 @@ struct CheckupHome: View {
 
     var body: some View {
         GeometryReader { geometry in
-            screen(isShort: geometry.size.height < (state.hasFullDiskAccess ? 690 : 775))
+            screen(isShort: geometry.size.height < (state.hasFullDiskAccess ? 650 : 735))
         }
     }
 
@@ -18,8 +18,8 @@ struct CheckupHome: View {
         DockedScroll {
             VStack(alignment: .leading, spacing: 26) {
                 ViewThatFits(in: .horizontal) {
-                    if !isShort { top(headlineWidth: 460, artworkSize: 340) }
-                    top(headlineWidth: 384, artworkSize: 244)
+                    if !isShort { top(headlineWidth: 420, artworkWidth: 408) }
+                    top(headlineWidth: 366, artworkWidth: 270)
                 }
                 if !state.hasFullDiskAccess { AccessNotice() }
                 HStack(spacing: 24) {
@@ -39,11 +39,13 @@ struct CheckupHome: View {
         }
     }
 
-    private func top(headlineWidth: CGFloat, artworkSize: CGFloat) -> some View {
+    private func top(headlineWidth: CGFloat, artworkWidth: CGFloat) -> some View {
         HStack(spacing: 0) {
             headline.frame(width: headlineWidth, alignment: .leading)
-            Spacer(minLength: 24)
-            CheckupArtwork(size: artworkSize)
+            Spacer(minLength: 16)
+            LaptopScene(orbiting: CheckupLane.allCases.map(\.area))
+                .frame(width: artworkWidth, height: artworkWidth * LaptopScene.orbitAspect)
+                .accessibilityHidden(true)
         }
     }
 

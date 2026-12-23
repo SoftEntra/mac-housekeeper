@@ -93,8 +93,8 @@ hue appears as glow; it is never a bright full-bleed colour behind text.
   tiles at either end.
 - **Checkup before a scan:** headline and illustration side by side, then four cards saying what a scan covers with the
   144 pt scan button on their right (blue to violet, inside a bright ring), then one glass status bar: free space, last
-  checkup and status. The illustration is a generic laptop, drawn in code, with the five areas on an orbit around it;
-  the same drawing shows each area's progress during a scan. The status says "All good" only when every check ran and found nothing.
+  checkup and status. The illustration is a generic laptop drawn in code. Its lid opens once per launch, waves flow
+  across the screen, and the five areas circle it in depth. During a scan the areas hold still and show their progress. The status says "All good" only when every check ran and found nothing.
 - **Review screens:** tool tabs at the top left, a title row with search and sort, two glass panes (categories
   290 pt, items flexible) and a floating action capsule at the bottom.
 - Spacing on an 8 pt grid (8, 12, 16, 24, 40, 56). Radii: window 16, glass panels 18, rows 11, tiles 7–10, pills 999.
@@ -121,6 +121,9 @@ replaces it (mockup 7):
 - Responses are quick: springs of 0.24–0.32 s for selection, press and phase changes.
 - **One celebration per flow**, on Done: the ring fills, the sparkles burst and the total counts up. Nothing else
   bounces or pops.
+
+- The Checkup laptop is the one exception to "nothing else moves": one orbit takes 44 s, and the scene leans at most
+  8° towards the pointer.
 
 ## Sound
 

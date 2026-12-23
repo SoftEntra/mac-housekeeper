@@ -34,7 +34,7 @@ enum CheckupLane: String, CaseIterable, Identifiable {
 }
 
 /// The Smart Care illustration: a laptop with the five areas on an orbit around it.
-/// While scanning, a light sweeps the orbit and each area shows its own progress, then a badge when its check is done.
+/// The home screen shows the areas circling it instead (see `LaptopScene`). While scanning, a light sweeps the orbit and each area shows its own progress, then a badge when its check is done.
 struct CheckupArtwork: View {
     enum LaneState: Equatable {
         case waiting
@@ -66,7 +66,8 @@ struct CheckupArtwork: View {
                     .frame(width: orbit.width * 2, height: orbit.width * 2)
                     .scaleEffect(x: 1, y: orbit.height / orbit.width)
             }
-            LaptopIllustration(width: size * 0.56, isScanning: isScanning)
+            LaptopScene(isScanning: isScanning)
+                .frame(width: size * 0.56, height: size * 0.56 * LaptopScene.laptopAspect)
                 .offset(y: -size * 0.02)
             ForEach(Array(CheckupLane.allCases.enumerated()), id: \.element) { index, lane in
                 let angle = Angle.degrees(-90 + Double(index) * 72)
