@@ -89,7 +89,6 @@ struct SmartCareView: View {
         SmartCareStage(artwork: CheckupArtwork(states: laneStates, isScanning: true)) {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Eyebrow("Checkup")
                     Text("Checking your Mac…").font(.display).accessibilityAddTraits(.isHeader)
                 }
                 VStack(spacing: 2) {
@@ -148,7 +147,6 @@ struct SmartCareView: View {
     private func working(_ message: String) -> some View {
         SmartCareStage(artwork: CheckupArtwork(states: doneStates, isScanning: true)) {
             VStack(alignment: .leading, spacing: 12) {
-                Eyebrow("Checkup")
                 Text(message).font(.display).accessibilityAddTraits(.isHeader)
                 Text("Files go to the Trash, so you can undo this.").font(.title3).foregroundStyle(.sceneSecondary)
             }
@@ -164,7 +162,6 @@ struct SmartCareView: View {
         DockedScroll {
             VStack(spacing: 18) {
                 SuccessEmblem(warning: failures > 0)
-                Eyebrow("Checkup")
                 Group {
                     if freed > 0 {
                         HStack(alignment: .firstTextBaseline, spacing: 12) {

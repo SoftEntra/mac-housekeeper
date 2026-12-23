@@ -58,7 +58,6 @@ struct CheckupHome: View {
 
     private var headline: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Eyebrow("Checkup")
             Text("Give your Mac a \(Text("checkup").foregroundStyle(accent))").font(.display).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text("One scan looks for junk, security risks, startup slowdowns, app problems and clutter.")
