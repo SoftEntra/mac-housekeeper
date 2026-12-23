@@ -345,7 +345,7 @@ private struct SidebarStatusCard: View {
                     StorageRing(size: 34)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(disk.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                        Text("\(ByteFormat.string(disk.available)) free of \(ByteFormat.string(disk.total))")
+                        Text("\(short(disk.available)) free of \(short(disk.total))")
                             .font(.system(size: 11).monospacedDigit())
                             .foregroundStyle(.sceneSecondary)
                             .lineLimit(1)
@@ -375,6 +375,12 @@ private struct SidebarStatusCard: View {
             shape.fill(.white.opacity(0.06))
                 .overlay(shape.strokeBorder(.white.opacity(contrast == .increased ? 0.75 : 0.1)))
         }
+    }
+
+    /// Whole gigabytes from 100 GB up, where decimals only make the line longer. The tooltip has the exact figures.
+    private func short(_ bytes: Int64) -> String {
+        let gigabyte: Int64 = 1_000_000_000
+        return ByteFormat.string(bytes < 100 * gigabyte ? bytes : (bytes + gigabyte / 2) / gigabyte * gigabyte)
     }
 
     private var helperValue: (text: String, tone: StatusLine.Tone) {
