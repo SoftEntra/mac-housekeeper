@@ -43,6 +43,14 @@ struct CheckupStatusTests {
         #expect(CheckupStatus(hasResults: true, toReview: [], failed: [], hasFullDiskAccess: false) == .limitedAccess)
     }
 
+    @Test("Even a minor suggestion counts as a finding")
+    func minorFindings() {
+        let tip = Recommendation(id: "tip", title: "Tip", detail: "", severity: .info, module: .security)
+        #expect(CheckResult(checkID: "security", title: "", headline: "", recommendations: [tip]).hasFindings)
+        #expect(CheckResult(checkID: "junk", title: "", headline: "", reclaimableBytes: 1).hasFindings)
+        #expect(!CheckResult(checkID: "junk", title: "", headline: "").hasFindings)
+    }
+
     @Test("Findings come before failed checks and missing access")
     func findingsFirst() {
         #expect(CheckupStatus(hasResults: true, toReview: ["Cleanup", "My Files"], failed: ["Protection"], hasFullDiskAccess: false)

@@ -7,19 +7,32 @@ struct AreaBadge: Codable, Equatable {
     var needsAttention = false
     /// Read by VoiceOver and shown as the row's tooltip, e.g. "3 items worth a look".
     var detail: String?
-
-    /// Whether the area has something to look at. Cleaning in an area drops its figure, so an empty badge can remain.
-    var isWorthALook: Bool { text != nil || needsAttention }
 }
 
 /// The sidebar badges from the last checkup, saved so they survive a relaunch.
 struct AreaBadges: Codable, Equatable {
     var date: Date?
     private var badges: [String: AreaBadge] = [:]
-    /// Areas whose check failed or timed out. Optional so that badges saved by earlier versions still load.
+    /// Areas whose check failed or timed out, and areas with any finding. The sidebar marks only the main findings, so
+    /// a badge alone can't tell whether an area is clear. Optional so that badges saved by earlier versions still load.
     private var failed: [String]?
+    private var found: [String]?
 
     var failedAreas: [Area] { (failed ?? []).compactMap(Area.init(rawValue:)) }
+
+    /// Areas with something to review, in sidebar order.
+    var areasToReview: [Area] {
+        Area.sidebarAreas.filter { area in
+            found?.contains(area.rawValue) ?? false || badges[area.rawValue].map { $0.text != nil || $0.needsAttention } ?? false
+        }
+    }
+
+    /// Drops an area's figure and finding after the user cleaned there. The attention dot stays until the next checkup.
+    mutating func clearFigure(for area: Area) {
+        badges[area.rawValue]?.text = nil
+        badges[area.rawValue]?.detail = nil
+        found?.removeAll { $0 == area.rawValue }
+    }
 
     subscript(area: Area) -> AreaBadge? {
         get { badges[area.rawValue] }
@@ -35,6 +48,7 @@ struct AreaBadges: Codable, Equatable {
                 failed = (failed ?? []) + [lane.area.rawValue]
                 continue
             }
+            if result.hasFindings { found = (found ?? []) + [lane.area.rawValue] }
             switch lane {
             case .junk where result.reclaimableBytes > 0:
                 let size = ByteFormat.string(result.reclaimableBytes)

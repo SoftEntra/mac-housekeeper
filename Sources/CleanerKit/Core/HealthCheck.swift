@@ -44,6 +44,11 @@ public struct CheckResult: Sendable {
     }
 }
 
+extension CheckResult {
+    /// Whether the check found anything to clean or review, however minor.
+    public var hasFindings: Bool { reclaimableBytes > 0 || !recommendations.isEmpty }
+}
+
 /// A Smart Care check implemented by a feature module.
 public protocol HealthCheck: Sendable {
     var id: String { get }

@@ -45,7 +45,7 @@ final class AppState {
     /// What the last checkup in this app found. Scheduled background scans don't save their findings.
     var checkupStatus: CheckupStatus {
         CheckupStatus(hasResults: badges.date != nil,
-                      toReview: Area.sidebarAreas.filter { badges[$0]?.isWorthALook == true }.map(\.title),
+                      toReview: badges.areasToReview.map(\.title),
                       failed: badges.failedAreas.map(\.title),
                       hasFullDiskAccess: hasFullDiskAccess)
     }
@@ -60,8 +60,7 @@ final class AppState {
     /// The attention dot stays: it is only cleared by the next checkup.
     func clearBadgeFigure(for area: Area) {
         guard badges[area]?.text != nil else { return }
-        badges[area]?.text = nil
-        badges[area]?.detail = nil
+        badges.clearFigure(for: area)
         badges.save()
     }
 
