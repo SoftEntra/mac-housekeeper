@@ -104,7 +104,7 @@ private struct SidebarLayout {
     init(height: CGFloat, collapsed: Bool, rows: Int) {
         let range: ClosedRange<CGFloat> = collapsed ? 38...56 : 46...72
         let gaps = CGFloat(rows - 2)
-        footer = collapsed ? 32 : 118
+        footer = collapsed ? 32 : 120
         let available = height - Self.titleBand - Self.bottom - Self.footerGap - Self.separator - footer
         let share = ((available - gaps * 2) / CGFloat(rows)).rounded(.down)
         rowHeight = min(max(share, range.lowerBound), range.upperBound)
@@ -341,10 +341,10 @@ private struct SidebarStatusCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let disk = VolumeInfo.startup {
-                HStack(spacing: 10) {
-                    StorageRing(size: 34)
+                HStack(spacing: 9) {
+                    StorageRing(size: 42, showsPercent: true)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(disk.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                        Text(disk.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                         Text("\(short(disk.available)) free of \(short(disk.total))")
                             .font(.system(size: 11).monospacedDigit())
                             .foregroundStyle(.sceneSecondary)
@@ -424,9 +424,11 @@ private struct StatusLine: View {
     }
 }
 
-/// A small ring showing how full the startup disk is, in the scene's accent (amber when space is low).
+/// A small glowing ring showing how full the startup disk is, in the scene's accent (amber when space is low).
 private struct StorageRing: View {
     var size: CGFloat
+    /// Writes how full the disk is inside the ring, when it is large enough.
+    var showsPercent = false
     @Environment(\.sceneStyle) private var scene
 
     var body: some View {
@@ -438,8 +440,17 @@ private struct StorageRing: View {
                 Circle().stroke(.white.opacity(0.16), lineWidth: 4)
                 Circle()
                     .trim(from: 0, to: max(0.02, min(used, 1)))
-                    .stroke(tint, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .stroke(LinearGradient(colors: [tint.blended(with: .white, fraction: 0.35), tint], startPoint: .trailing, endPoint: .leading),
+                            style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+                    .shadow(color: tint.opacity(0.5), radius: 4)
+                if showsPercent {
+                    Text(used, format: .percent.precision(.fractionLength(0)))
+                        .font(.system(size: 11, weight: .bold).monospacedDigit())
+                        .foregroundStyle(.scenePrimary)
+                        .minimumScaleFactor(0.8)
+                        .padding(5)
+                }
             }
             .padding(2)
             .frame(width: size, height: size)
