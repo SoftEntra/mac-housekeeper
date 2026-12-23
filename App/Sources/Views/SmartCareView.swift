@@ -97,14 +97,15 @@ struct SmartCareView: View {
                 if !state.hasFullDiskAccess { AccessNotice() }
             }
         } actions: {
-            ActionDock {
-                StorageGlance()
-            } center: {
-                HeroActionButton(title: "Scan") { model.scan() }
-                Label("Nothing is removed until you choose", systemImage: "lock.shield")
-                    .font(.callout).foregroundStyle(.sceneSecondary)
-            } trailing: {
-                LastCheckupGlance()
+            VStack(spacing: 0) {
+                ActionDock(center: {
+                    HeroActionButton(title: "Scan") { model.scan() }
+                    Label("Nothing is removed until you choose", systemImage: "lock.shield")
+                        .font(.callout).foregroundStyle(.sceneSecondary)
+                })
+                CheckupStatusBar()
+                    .frame(maxWidth: 1000)
+                    .padding(.horizontal, 28).padding(.bottom, 24)
             }
         }
     }
@@ -439,53 +440,6 @@ private struct AccessNotice: View {
         .padding(.horizontal, 14).padding(.vertical, 10)
         .glassPanel(radius: 14, tint: Color.warning)
         .accessibilityElement(children: .contain)
-    }
-}
-
-private struct StorageGlance: View {
-    var body: some View {
-        if let disk = VolumeInfo.startup {
-            let used = Double(disk.used) / Double(max(disk.total, 1))
-            GlanceTile(symbol: "internaldrive.fill", title: disk.name) {
-                Text("\(ByteFormat.string(disk.available)) free").font(.headline).monospacedDigit()
-                CapacityBar(fraction: used, tint: used > 0.9 ? Color.danger : .white, height: 5)
-                Text("of \(ByteFormat.string(disk.total))").font(.caption).foregroundStyle(.sceneSecondary)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Startup disk")
-            .accessibilityValue("\(ByteFormat.string(disk.available)) free of \(ByteFormat.string(disk.total))")
-        }
-    }
-}
-
-private struct LastCheckupGlance: View {
-    @Environment(AppState.self) private var state
-    @State private var totalFreed: Int64 = 0
-
-    var body: some View {
-        GlanceTile(symbol: "clock.arrow.circlepath", title: "Last checkup") {
-            Text(state.settings.lastSmartCare.map(\.relative) ?? "Not yet").font(.headline)
-            Text(totalFreed > 0 ? "\(ByteFormat.string(totalFreed)) cleaned so far" : "Nothing cleaned yet")
-                .font(.caption).foregroundStyle(.sceneSecondary)
-        }
-        .accessibilityElement(children: .combine)
-        .task { totalFreed = HistoryStore.totalFreed() }
-    }
-}
-
-private struct GlanceTile<Content: View>: View {
-    let symbol: String
-    let title: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(title, systemImage: symbol).font(.caption.weight(.semibold)).foregroundStyle(.sceneSecondary).lineLimit(1)
-            content
-        }
-        .padding(.horizontal, 14).padding(.vertical, 12)
-        .frame(width: 200, alignment: .leading)
-        .glassPanel(radius: 16)
     }
 }
 

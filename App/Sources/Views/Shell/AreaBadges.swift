@@ -7,12 +7,19 @@ struct AreaBadge: Codable, Equatable {
     var needsAttention = false
     /// Read by VoiceOver and shown as the row's tooltip, e.g. "3 items worth a look".
     var detail: String?
+
+    /// Whether the area has something to look at. Cleaning in an area drops its figure, so an empty badge can remain.
+    var isWorthALook: Bool { text != nil || needsAttention }
 }
 
 /// The sidebar badges from the last checkup, saved so they survive a relaunch.
 struct AreaBadges: Codable, Equatable {
     var date: Date?
     private var badges: [String: AreaBadge] = [:]
+    /// Areas whose check failed or timed out. Optional so that badges saved by earlier versions still load.
+    private var failed: [String]?
+
+    var failedAreas: [Area] { (failed ?? []).compactMap(Area.init(rawValue:)) }
 
     subscript(area: Area) -> AreaBadge? {
         get { badges[area.rawValue] }
@@ -23,7 +30,11 @@ struct AreaBadges: Codable, Equatable {
     init(results: [CheckResult], date: Date = Date()) {
         self.date = date
         for result in results {
-            guard result.error == nil, let lane = CheckupLane(checkID: result.checkID) else { continue }
+            guard let lane = CheckupLane(checkID: result.checkID) else { continue }
+            guard result.error == nil else {
+                failed = (failed ?? []) + [lane.area.rawValue]
+                continue
+            }
             switch lane {
             case .junk where result.reclaimableBytes > 0:
                 let size = ByteFormat.string(result.reclaimableBytes)

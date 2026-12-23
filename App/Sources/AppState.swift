@@ -42,6 +42,14 @@ final class AppState {
         selection = lastTool[area] ?? area.defaultTool
     }
 
+    /// What the last checkup in this app found. Scheduled background scans don't save their findings.
+    var checkupStatus: CheckupStatus {
+        CheckupStatus(hasResults: badges.date != nil,
+                      toReview: Area.sidebarAreas.filter { badges[$0]?.isWorthALook == true }.map(\.title),
+                      failed: badges.failedAreas.map(\.title),
+                      hasFullDiskAccess: hasFullDiskAccess)
+    }
+
     /// Updates the sidebar figures from a finished checkup.
     func recordCheckup(_ results: [CheckResult]) {
         badges = AreaBadges(results: results)

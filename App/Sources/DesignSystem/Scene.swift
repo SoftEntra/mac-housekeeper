@@ -7,6 +7,12 @@ extension Color {
     }
 }
 
+extension Color {
+    /// Status colours on scenes (docs/design/art-direction.md). Always shown with a symbol or words, never alone.
+    static let sceneGood = Color(hex: 0x7CF5C0)
+    static let sceneNotice = Color(hex: 0xFFC982)
+}
+
 extension SceneKey {
     var title: String {
         switch self {

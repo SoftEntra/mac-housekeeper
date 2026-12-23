@@ -33,6 +33,23 @@ struct SimilarPhotoClusterTests {
     }
 }
 
+@Suite("Checkup status")
+struct CheckupStatusTests {
+    @Test("Good needs a finished checkup, no findings, no failed checks and Full Disk Access")
+    func good() {
+        #expect(CheckupStatus(hasResults: true, toReview: [], failed: [], hasFullDiskAccess: true) == .good)
+        #expect(CheckupStatus(hasResults: false, toReview: [], failed: [], hasFullDiskAccess: true) == .notChecked)
+        #expect(CheckupStatus(hasResults: true, toReview: [], failed: ["Protection"], hasFullDiskAccess: true) == .failed(areas: ["Protection"]))
+        #expect(CheckupStatus(hasResults: true, toReview: [], failed: [], hasFullDiskAccess: false) == .limitedAccess)
+    }
+
+    @Test("Findings come before failed checks and missing access")
+    func findingsFirst() {
+        #expect(CheckupStatus(hasResults: true, toReview: ["Cleanup", "My Files"], failed: ["Protection"], hasFullDiskAccess: false)
+            == .review(areas: ["Cleanup", "My Files"]))
+    }
+}
+
 @Suite("Duplicates")
 struct DuplicateTests {
     @Test("Identical files are grouped; same-size different files are not")
