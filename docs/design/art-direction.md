@@ -47,6 +47,7 @@ appears only on Checkup and on success, so it keeps its meaning: "this is good n
 The **app icon** is one porcelain house with that sparkle cut out of it, on the brand gradient. The tile follows
 Apple's macOS grid (824 px on a 1024 px canvas, continuous corners). At 16 and 32 px it uses
 `docs/branding/mac-housekeeper-small.svg`: a pixel-aligned tile, one larger sparkle and no shadows.
+The **menu bar glyph** (`MenuBarGlyph` in the asset catalog) is the same house and sparkle as an 18 pt template image.
 
 ## Light and material
 

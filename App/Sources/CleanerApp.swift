@@ -58,7 +58,7 @@ struct CleanerApp: App {
             MenuBarView()
                 .environment(state)
         } label: {
-            Image(systemName: "sparkles")
+            Image("MenuBarGlyph")
                 .accessibilityLabel("Mac Housekeeper")
         }
         .menuBarExtraStyle(.window)

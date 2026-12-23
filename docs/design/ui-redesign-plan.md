@@ -171,7 +171,7 @@ Split `App/Sources/Views/Appearance.swift` into `App/Sources/DesignSystem/` (`Sc
 - [ ] **A.2 Spot illustrations** (M): 6 for empty and error states (nothing found, no permission, offline, helper missing, scan failed, all clean).
 - [ ] **A.3 Area icons** (M): a matching icon set for the sidebar and cards. Glyph tiles stay for tools.
 - [ ] **A.4 Illustration motion** (M): an `AnimatedIllustration` view that moves the layers (float, pulse, a scanning sweep) and holds still under Reduce Motion.
-- [ ] **A.5 Brand alignment** (S): check that the app icon (`docs/branding/mac-housekeeper-hd.svg`) and the menu bar glyph match the new style.
+- [x] **A.5 Brand alignment** (S): check that the app icon (`docs/branding/mac-housekeeper-hd.svg`) and the menu bar glyph match the new style.
 
 ---
 
@@ -271,7 +271,7 @@ It replaces `ModuleIntro`, `ScanningView` and `DoneView` in `Components.swift`.
 
 - [ ] **P7.1 Dark glass popover** (M): a header with the app mark and a one-line status ("Your Mac is in good shape"), then tiles: Storage (ring), Memory (pressure gauge), CPU (sparkline), Battery (charge and health), Network (live up and down), Protection (last audit).
 - [ ] **P7.2 Tile detail pages** (M): clicking a tile pushes a detail page inside the popover (top processes, a quick action such as *Clean Junk*) with a back button.
-- [ ] **P7.3 Status item** (S): a custom template glyph, with an optional live figure (CPU or free space) chosen in Settings.
+- [ ] **P7.3 Status item** (S): a custom template glyph (built: `MenuBarGlyph`), with an optional live figure (CPU or free space) chosen in Settings.
 - [ ] **P7.4 Alerts** (S): low disk space and high memory pressure shown as banners in the popover, and as notifications if enabled.
 
 ---
