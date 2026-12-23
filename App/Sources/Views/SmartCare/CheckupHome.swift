@@ -8,10 +8,17 @@ struct CheckupHome: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        GeometryReader { geometry in
+            screen(isShort: geometry.size.height < (state.hasFullDiskAccess ? 690 : 775))
+        }
+    }
+
+    /// `isShort` uses the small artwork, so the scan button stays in view without scrolling.
+    private func screen(isShort: Bool) -> some View {
         DockedScroll {
             VStack(alignment: .leading, spacing: 26) {
                 ViewThatFits(in: .horizontal) {
-                    top(headlineWidth: 460, artworkSize: 340)
+                    if !isShort { top(headlineWidth: 460, artworkSize: 340) }
                     top(headlineWidth: 384, artworkSize: 244)
                 }
                 if !state.hasFullDiskAccess { AccessNotice() }
