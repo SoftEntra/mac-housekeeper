@@ -30,13 +30,9 @@ struct MainView: View {
         .toolbar {
             // Without a window title the toolbar has no flexible space, so this pushes Settings to the trailing edge.
             ToolbarItem(placement: .automatic) { Spacer() }
-            ToolbarItem(placement: .automatic) {
-                SettingsLink { Label("Settings", systemImage: "gearshape") }.help("Settings")
-            }
+            settingsItem
         }
         .toolbarBackground(.hidden, for: .windowToolbar)
-        // The toolbar sits on the scene, which is dark in light mode too.
-        .toolbarColorScheme(.dark, for: .windowToolbar)
         .modifier(HiddenWindowTitle())
         .sheet(isPresented: Binding(get: { !state.settings.hasCompletedOnboarding },
                                     set: { if !$0 { state.settings.hasCompletedOnboarding = true } })) {
@@ -45,6 +41,27 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.refreshEnvironment()
         }
+    }
+
+    /// The system's glass behind toolbar buttons follows the window's appearance, so in light mode it is a pale disk on
+    /// the dark scene. The button draws its own background instead.
+    @ToolbarContentBuilder
+    private var settingsItem: some ToolbarContent {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            ToolbarItem(placement: .automatic) { settingsButton }.sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .automatic) { settingsButton }
+        }
+        #else
+        ToolbarItem(placement: .automatic) { settingsButton }
+        #endif
+    }
+
+    private var settingsButton: some View {
+        SettingsLink { Label("Settings", systemImage: "gearshape") }
+            .buttonStyle(SceneToolbarButtonStyle())
+            .help("Settings")
     }
 
     private var detailColumn: some View {
@@ -108,6 +125,32 @@ struct MainView: View {
         case .extensions: ExtensionsView()
         case .monitor: MonitorView()
         case .history: HistoryView()
+        }
+    }
+}
+
+/// A round, faintly lit icon button for the toolbar, which sits on the scene.
+private struct SceneToolbarButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { ButtonBody(configuration: configuration) }
+
+    private struct ButtonBody: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var hover = false
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.colorSchemeContrast) private var contrast
+
+        var body: some View {
+            configuration.label
+                .labelStyle(.iconOnly)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(.white)
+                .rotationEffect(.degrees(hover && !reduceMotion ? 45 : 0))
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(.white.opacity(configuration.isPressed ? 0.24 : hover ? 0.18 : 0.1)))
+                .overlay(Circle().strokeBorder(.white.opacity(contrast == .increased ? 0.75 : 0.14)))
+                .contentShape(Circle())
+                .onHover { hover = $0 }
+                .animation(reduceMotion ? nil : Motion.snappy, value: hover)
         }
     }
 }
