@@ -63,10 +63,12 @@ public enum Shell {
 
         // Drain pipes concurrently to avoid deadlocks on large output. Started only after a successful
         // launch: if `run()` throws, nobody ever closes the pipes and the readers would block forever.
+        // They get their own threads: when callers block every Swift concurrency thread, as on a 3-core CI
+        // runner, blocks queued on a global dispatch queue may never start, and this would wait forever.
         let outBox = DataBox(), errBox = DataBox()
         let group = DispatchGroup()
-        group.enter(); DispatchQueue.global().async { outBox.data = out.fileHandleForReading.readDataToEndOfFile(); group.leave() }
-        group.enter(); DispatchQueue.global().async { errBox.data = err.fileHandleForReading.readDataToEndOfFile(); group.leave() }
+        group.enter(); Thread.detachNewThread { outBox.data = out.fileHandleForReading.readDataToEndOfFile(); group.leave() }
+        group.enter(); Thread.detachNewThread { errBox.data = err.fileHandleForReading.readDataToEndOfFile(); group.leave() }
 
         // Wait for exit without polling (polling added up to 50 ms to every command).
         if exited.wait(timeout: .now() + timeout) == .timedOut {
