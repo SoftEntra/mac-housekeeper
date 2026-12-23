@@ -77,6 +77,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Task { @MainActor in AppState.shared.refreshEnvironment() }
         #if DEBUG
+        // `-DarkAppearance YES` shows the app in dark mode on a light system, for screenshots.
+        if UserDefaults.standard.bool(forKey: "DarkAppearance") { NSApp.appearance = NSAppearance(named: .darkAqua) }
         if UserDefaults.standard.bool(forKey: "OpenDesignGallery") {
             Task { @MainActor in DesignGallery.show() }
         }
