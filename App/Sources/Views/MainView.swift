@@ -35,6 +35,8 @@ struct MainView: View {
             }
         }
         .toolbarBackground(.hidden, for: .windowToolbar)
+        // The toolbar sits on the scene, which is dark in light mode too.
+        .toolbarColorScheme(.dark, for: .windowToolbar)
         .modifier(HiddenWindowTitle())
         .sheet(isPresented: Binding(get: { !state.settings.hasCompletedOnboarding },
                                     set: { if !$0 { state.settings.hasCompletedOnboarding = true } })) {
