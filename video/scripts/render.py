@@ -1,6 +1,7 @@
 """Renders the promo to out/mac-housekeeper-promo.mp4, with .srt captions beside it.
 
     npm run render
+    npm run render -- --sound    only the sound has changed: keeps the picture of the last render
 
 Chrome sometimes drops a layer for a single frame when the Mac is busy, which shows up as a flicker. So this renders to
 separate images first, looks for frames that differ from both of their neighbours, renders those again and only then
@@ -11,6 +12,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import sys
 
 import numpy as np
 
@@ -49,7 +51,6 @@ def suspects(video):
 
 def picture():
     shutil.rmtree(frames, ignore_errors=True)
-    run("npx", "remotion", "bundle", f"--out-dir={bundle}", stdout=subprocess.DEVNULL)
     run("npx", "remotion", "render", bundle, "Promo", frames, "--sequence", "--image-format=jpeg", "--jpeg-quality=97", "--muted",
         "--image-sequence-pattern=[frame].[ext]", "--log=error")
     files = sorted(frames.glob("*.jpeg"))
@@ -65,23 +66,25 @@ def picture():
     return pattern
 
 
-def encode(pattern):
-    sound = out / "mix.wav"
+def encode(video):
+    sound, new = out / "mix.wav", out / "new.mp4"
     run("npx", "remotion", "render", bundle, "Promo", sound, "--codec=wav", "--log=error")
     # Mastered to about -14 LUFS, the level YouTube and most players aim for, with room left for lossy encoding.
     log = run("ffmpeg", "-hide_banner", "-nostats", "-i", sound, "-af", "ebur128", "-f", "null", "-", capture_output=True, text=True).stderr
     gain = -14 - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", log)[-1])
-    run("ffmpeg", "-v", "error", "-y", "-framerate", FPS, "-i", pattern, "-i", sound,
+    codec = ["-c:v", "copy"] if "--sound" in sys.argv else [
         "-vf", "scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p",
         "-c:v", "libx264", "-preset", "slow", "-crf", 18, "-maxrate", "16M", "-bufsize", "32M",
-        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+    run("ffmpeg", "-v", "error", "-y", *video, "-i", sound, "-map", "0:v", "-map", "1:a", *codec,
         "-af", f"volume={gain}dB,alimiter=limit=0.8:level=false", "-ar", 48000, "-c:a", "aac", "-b:a", "256k",
-        "-movflags", "+faststart", "-shortest", final)
+        "-movflags", "+faststart", "-shortest", new)
+    new.replace(final)
 
 
 def captions():
-    """One caption a sentence, timed by its share of the letters in the line."""
-    text = {line["id"]: line["text"] for line in json.loads((root / "scripts" / "voiceover.json").read_text())["lines"]}
+    """One caption a phrase, timed as the voice speaks it."""
+    lines = {line["id"]: line["phrases"] for line in json.loads((root / "scripts" / "voiceover.json").read_text())["lines"]}
 
     def stamp(s):
         ms = round(s * 1000)
@@ -91,13 +94,21 @@ def captions():
     source = (root / "src" / "timeline.ts").read_text()
     for key, beat, offset, length in re.findall(r'line\("([\w-]+)", ([\d.]+), ([\d.]+), ([\d.]+)\)', source):
         start = float(beat) * 0.6 + float(offset)
-        for part in re.findall(r"[^.]+\.", text[key]):
-            end = start + float(length) * len(part) / len(text[key])
-            blocks.append(f"{len(blocks) + 1}\n{stamp(start)} --> {stamp(end)}\n{part.strip()}\n")
-            start = end
+        ends = [at for at, _ in lines[key][1:]] + [float(length)]
+        for (at, text), end in zip(lines[key], ends):
+            blocks.append(f"{len(blocks) + 1}\n{stamp(start + at)} --> {stamp(start + end)}\n{text}\n")
     final.with_suffix(".srt").write_text("\n".join(blocks))
 
 
-encode(picture())
+def bundled():
+    run("npx", "remotion", "bundle", f"--out-dir={bundle}", stdout=subprocess.DEVNULL)
+
+
+bundled()
+if "--sound" in sys.argv:
+    video = ["-i", final]
+else:
+    video = ["-framerate", FPS, "-i", picture()]
+encode(video)
 captions()
 print("Wrote", final)

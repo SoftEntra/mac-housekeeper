@@ -13,7 +13,7 @@ You also need `ffmpeg`, and Python with `numpy`, `scipy` and `soundfile`. A rend
 
 | To change | Edit | Then run |
 |---|---|---|
-| What the voice says | `scripts/voiceover.json` | `python scripts/voiceover.py …` (see the file), then update the lengths in `src/timeline.ts` |
+| What the voice says, or whose it is | `scripts/voiceover.json` | `ELEVENLABS_API_KEY=… python scripts/voiceover.py`, then `npm run render -- --sound` |
 | Music and sound effects | `scripts/audio.py` | `python scripts/audio.py` |
 | When a scene starts | `src/timeline.ts` | |
 | What a scene shows | `src/scenes/` | |
@@ -24,6 +24,6 @@ The screens are the app's real screenshots. The scan progress and the monitor's 
 ## Sources and licences
 
 - The music and effects are synthesised by `scripts/audio.py`. No samples are used.
-- The voice is [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0), run locally.
+- The voice is "Eric" from [ElevenLabs](https://elevenlabs.io), made on a paid plan, which allows commercial use. The recordings are in `public/voice/`, so you need a key only to change them.
 - SF Pro Rounded comes from macOS and is not in the repository.
 - Remotion is free for individuals and for companies of up to three people. [Larger companies need a licence](https://www.remotion.dev/docs/license).

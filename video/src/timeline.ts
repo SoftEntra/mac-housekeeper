@@ -23,16 +23,16 @@ export const BEATS = {
 const line = (id: string, beat: number, offset: number, length: number) => ({ id, start: (beat * BEAT) / FPS + offset, length });
 
 export const VOICE = [
-  line("01-hook", 0, 0.5, 6.43),
-  line("02-meet", 12, 0.75, 4.53),
-  line("03-checkup", 22, 0.5, 7.44),
-  line("04-junk", 36, 0.35, 7.69),
-  line("05-uninstall", 50, 0.5, 5.8),
-  line("06-map", 62, 0.5, 4.16),
-  line("07-files", 72, 0.4, 5.07),
-  line("08-protect", 82, 0.35, 2.64),
-  line("09-monitor", 88, 0.5, 3.16),
-  line("10-undo", 96, 1.5, 4.33),
-  line("11-trust", 108, 0.25, 4.05),
-  line("12-cta", 116, 0.8, 3.6),
+  line("01-hook", 0, 0.5, 6.38),
+  line("02-meet", 12, 0.75, 4.06),
+  line("03-checkup", 22, 0.5, 7.2),
+  line("04-junk", 36, 0.35, 7.54),
+  line("05-uninstall", 50, 0.5, 5.84),
+  line("06-map", 62, 0.5, 4.12),
+  line("07-files", 72, 0.4, 4.85),
+  line("08-protect", 82, 0.35, 2.77),
+  line("09-monitor", 88, 0.5, 3.22),
+  line("10-undo", 96, 1.5, 4.01),
+  line("11-trust", 108, 0.25, 4.25),
+  line("12-cta", 116, 0.8, 3.31),
 ];
