@@ -1,0 +1,18 @@
+{
+  "voice": "af_heart",
+  "speed": 1.0,
+  "lines": [
+    { "id": "01-hook", "text": "Your Mac picks up a lot over time. Old caches. Leftovers from apps you deleted. Copies of copies." },
+    { "id": "02-meet", "text": "Meet Mac Housekeeper. The free, open-source Mac cleaner that shows its work." },
+    { "id": "03-checkup", "text": "Start with a Checkup. One scan covers junk, security, startup, apps and files. And scans never change anything." },
+    { "id": "04-junk", "text": "System Junk explains every category, and labels it Safe, Review, or Expert. Only the safe ones are selected for you." },
+    { "id": "05-uninstall", "text": "Drag an app to the Trash, and files stay behind. The Uninstaller finds them, and removes them too." },
+    { "id": "06-map", "text": "Storage Map shows you exactly what fills your disk. Click to dig deeper." },
+    { "id": "07-files", "text": "Find large files, duplicates, and similar photos. One copy is always kept." },
+    { "id": "08-protect", "text": "Check what starts by itself, and what isn't signed." },
+    { "id": "09-monitor", "text": "And see your processor, memory, disk and network, live." },
+    { "id": "10-undo", "text": "Files go to the Trash by default. So if you change your mind, just undo." },
+    { "id": "11-trust", "text": "Sixteen tools. No subscription. No account. No telemetry." },
+    { "id": "12-cta", "text": "Mac Housekeeper. Free, and open source. Download it today." }
+  ]
+}
