@@ -1,0 +1,13 @@
+node_modules
+.DS_Store
+build
+out
+
+# Made by scripts/assets.sh
+public/shots
+public/fonts
+public/icon.svg
+public/grain.png
+# and by scripts/audio.py, which it runs
+public/music.wav
+public/sfx

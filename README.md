@@ -19,7 +19,7 @@ Clear junk, uninstall apps completely, see what fills your disk, find duplicates
 
 [Comparison](#how-it-compares) · [Features](#what-it-does) · [Install](#install) · [Safety](#safe-by-design) · [FAQ](#faq) · [Website](https://www.softentra.com/apps/mac-housekeeper)
 
-<img src="docs/screenshots/checkup.webp" alt="The Checkup screen in Mac Housekeeper">
+<a href="https://www.softentra.com/apps/mac-housekeeper#film"><img src="docs/screenshots/video-cover.webp" alt="Watch the Mac Housekeeper video, 1 minute 17 seconds"></a>
 
 </div>
 
@@ -58,6 +58,8 @@ A cleaner needs deep access to your Mac, so you should be able to see exactly wh
 **When another app may suit you better:** choose CleanMyMac if you want malware removal and an app Apple has already notarized. Mole's CLI is great if you live in the terminal. OnyX has builds for much older versions of macOS.
 
 ## See it in action
+
+<img src="docs/screenshots/checkup.webp" alt="The Checkup screen in Mac Housekeeper">
 
 <table>
 <tr>

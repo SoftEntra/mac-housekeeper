@@ -1,0 +1,20 @@
+{
+  "voice": "cjVigY5qzO86Huf0OWal",
+  "voiceName": "Eric",
+  "model": "eleven_multilingual_v2",
+  "settings": { "stability": 0.45, "similarity_boost": 0.8, "style": 0.2, "use_speaker_boost": true, "speed": 1.0 },
+  "lines": [
+    { "id": "01-hook", "tempo": 1.06, "phrases": [[0, "Your Mac picks up a lot over time."], [2.09, "Old caches."], [3.2, "Leftovers from apps you deleted."], [5.38, "Copies of copies."]] },
+    { "id": "02-meet", "tempo": 1.06, "phrases": [[0, "Meet Mac Housekeeper."], [1.6, "The free, open-source Mac cleaner that shows its work."]] },
+    { "id": "03-checkup", "phrases": [[0, "Start with a Checkup."], [1.41, "One scan covers junk, security, startup, apps and files."], [5.66, "And scans never change anything."]] },
+    { "id": "04-junk", "phrases": [[0, "System Junk explains every category, and labels it Safe, Review, or Expert."], [5.63, "Only the safe ones are selected for you."]] },
+    { "id": "05-uninstall", "phrases": [[0, "Drag an app to the Trash, and files stay behind."], [3.12, "The Uninstaller finds them, and removes them too."]] },
+    { "id": "06-map", "phrases": [[0, "Storage Map shows you exactly what fills your disk."], [3.08, "Click to dig deeper."]] },
+    { "id": "07-files", "phrases": [[0, "Find large files, duplicates, and similar photos."], [3.5, "One copy is always kept."]] },
+    { "id": "08-protect", "phrases": [[0, "Check what starts by itself, and what isn't signed."]] },
+    { "id": "09-monitor", "phrases": [[0, "And see your processor, memory, disk and network, live."]] },
+    { "id": "10-undo", "phrases": [[0, "Files go to the Trash by default."], [2.24, "So if you change your mind, just undo."]] },
+    { "id": "11-trust", "phrases": [[0, "Sixteen tools."], [1.26, "No subscription."], [2.32, "No account."], [3.14, "No telemetry."]] },
+    { "id": "12-cta", "phrases": [[0, "Mac Housekeeper."], [1.0, "Free, and open source."], [2.45, "Download it today."]] }
+  ]
+}
